@@ -14,7 +14,7 @@ Setiap lapisan hanya boleh memanggil lapisan tepat di bawahnya.
 - [x] **Tahap 1:** Setup proyek, `go.mod`, config, koneksi DB MySQL, response helper, migrasi 5 tabel inti
 - [x] **Tahap 2:** Autentikasi (`register`, `login`) dan middleware JWT
 - [x] **Tahap 3:** CRUD `categories`
-- [ ] **Tahap 4:** CRUD `recipes` (kepemilikan, filter, pagination)
+- [x] **Tahap 4:** CRUD `recipes` (kepemilikan, filter, pagination)
 - [ ] **Tahap 5:** CRUD `ingredients` dan `steps`
 - [ ] **Tahap 6:** Detail resep gabungan dan fitur bonus `favorites`
 - [ ] **Tahap 7:** Koleksi Bruno, `README.md`, dan audit akhir kode
@@ -86,19 +86,19 @@ Dikerjakan sebelum `recipes` karena `recipes.category_id` berelasi dengan `categ
 
 ---
 
-## Tahap 4: CRUD Recipes (Kepemilikan, Filter & Pagination)
+## Tahap 4: CRUD Recipes (Kepemilikan, Filter & Pagination) ✅
 
-- [ ] **Model** (`internal/model/recipe.go`):
+- [x] **Model** (`internal/model/recipe.go`):
   - Struct `Recipe`, payload create/update (`category_id`, `title`, `description`, `servings`, `cook_time`), serta parameter query filter & pagination.
-- [ ] **Repository** (`internal/repository/recipe_repository.go`):
+- [x] **Repository** (`internal/repository/recipe_repository.go`):
   - `Create`, `GetByID`, `Update` (perbarui `updated_at`), dan `Delete`.
   - `GetAll` mendukung filter opsional `?category_id=` dan pagination `?page=&limit=`.
-- [ ] **Service** (`internal/service/recipe_service.go`):
+- [x] **Service** (`internal/service/recipe_service.go`):
   - Validasi input (`title`, `category_id`, `servings`, `cook_time`) (`400`).
   - Pastikan `category_id` tersedia di tabel `categories` (`400` atau `404`).
   - Isi `user_id` otomatis dari context JWT saat `Create`.
   - Cek keberadaan resep (`404`) dan validasi kepemilikan (`recipe.UserID == currentUserID`) pada `Update` & `Delete`; kembalikan `403 Forbidden` jika bukan pemilik.
-- [ ] **Handler & Router** (`internal/handler/recipe_handler.go`, `internal/router/router.go`):
+- [x] **Handler & Router** (`internal/handler/recipe_handler.go`, `internal/router/router.go`):
   - Daftarkan di grup rute terproteksi middleware JWT:
     - `GET /api/v1/recipes`
     - `GET /api/v1/recipes/{id}`
@@ -180,7 +180,7 @@ Bergantung pada entitas `recipes` dari Tahap 4.
 - [x] Register dan login berfungsi, token JWT valid.
 - [x] Endpoint terproteksi menolak request tanpa token (`401`).
 - [ ] CRUD berjalan untuk `categories`, `recipes`, `ingredients`, dan `steps`.
-- [ ] Hanya pemilik yang dapat mengubah/menghapus resepnya (`403` untuk bukan pemilik).
+- [x] Hanya pemilik yang dapat mengubah/menghapus resepnya (`403` untuk bukan pemilik).
 - [ ] Format response dan kode status konsisten.
 - [ ] Koleksi Bruno dapat dijalankan end-to-end.
 - [ ] Struktur folder rapi dan sesuai arsitektur berlapis.

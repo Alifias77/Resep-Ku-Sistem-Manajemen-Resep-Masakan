@@ -10,6 +10,7 @@ import (
 	"strings"
 
 	"github.com/go-chi/chi/v5"
+	"resepku/internal/middleware"
 	"resepku/internal/response"
 	"resepku/internal/service"
 )
@@ -68,4 +69,13 @@ func ambilParameterID(w http.ResponseWriter, r *http.Request, namaParam string) 
 		return 0, false
 	}
 	return id, true
+}
+
+func ambilIDPengguna(w http.ResponseWriter, r *http.Request) (int64, bool) {
+	idPengguna, ok := middleware.AmbilIDPenggunaDariContext(r.Context())
+	if !ok {
+		response.Gagal(w, http.StatusUnauthorized, "pengguna tidak terautentikasi")
+		return 0, false
+	}
+	return idPengguna, true
 }

@@ -39,6 +39,10 @@ func Baru(db *sql.DB, cfg *config.Konfigurasi) http.Handler {
 	layananKategori := service.BaruLayananKategori(repoKategori)
 	handlerKategori := handler.BaruHandlerKategori(layananKategori)
 
+	repoResep := repository.BaruRepositoriResep(db)
+	layananResep := service.BaruLayananResep(repoResep, repoKategori)
+	handlerResep := handler.BaruHandlerResep(layananResep)
+
 	r.Route("/api/v1", func(api chi.Router) {
 		api.Get("/health", handlerCekKesehatan(db))
 
@@ -56,6 +60,14 @@ func Baru(db *sql.DB, cfg *config.Konfigurasi) http.Handler {
 				kategori.Get("/{id}", handlerKategori.AmbilBerdasarkanID)
 				kategori.Put("/{id}", handlerKategori.Perbarui)
 				kategori.Delete("/{id}", handlerKategori.Hapus)
+			})
+
+			terproteksi.Route("/recipes", func(resep chi.Router) {
+				resep.Get("/", handlerResep.AmbilSemua)
+				resep.Post("/", handlerResep.Buat)
+				resep.Get("/{id}", handlerResep.AmbilBerdasarkanID)
+				resep.Put("/{id}", handlerResep.Perbarui)
+				resep.Delete("/{id}", handlerResep.Hapus)
 			})
 		})
 	})
