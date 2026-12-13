@@ -15,7 +15,7 @@ Setiap lapisan hanya boleh memanggil lapisan tepat di bawahnya.
 - [x] **Tahap 2:** Autentikasi (`register`, `login`) dan middleware JWT
 - [x] **Tahap 3:** CRUD `categories`
 - [x] **Tahap 4:** CRUD `recipes` (kepemilikan, filter, pagination)
-- [ ] **Tahap 5:** CRUD `ingredients` dan `steps`
+- [x] **Tahap 5:** CRUD `ingredients` dan `steps`
 - [ ] **Tahap 6:** Detail resep gabungan dan fitur bonus `favorites`
 - [ ] **Tahap 7:** Koleksi Bruno, `README.md`, dan audit akhir kode
 
@@ -108,23 +108,23 @@ Dikerjakan sebelum `recipes` karena `recipes.category_id` berelasi dengan `categ
 
 ---
 
-## Tahap 5: CRUD Ingredients & Steps
+## Tahap 5: CRUD Ingredients & Steps ✅
 
 Bergantung pada entitas `recipes` dari Tahap 4.
 
-- [ ] **Model**:
+- [x] **Model**:
   - `internal/model/ingredient.go` (`name`, `quantity`, `unit`).
   - `internal/model/step.go` (`step_number`, `instruction`).
-- [ ] **Repository**:
+- [x] **Repository**:
   - `internal/repository/ingredient_repository.go`: `GetByRecipeID`, `GetByID`, `Create`, `Update`, `Delete`.
   - `internal/repository/step_repository.go`: `GetByRecipeID` (urut `ORDER BY step_number ASC`), `GetByID`, `Create`, `Update`, `Delete`.
-- [ ] **Service**:
+- [x] **Service**:
   - `internal/service/ingredient_service.go` & `internal/service/step_service.go`:
     - Validasi payload input (`400`).
     - Pastikan `recipe_id` / item target ada (`404`).
     - Validasi kepemilikan resep (`403 Forbidden`) saat menambah, mengubah, atau menghapus bahan/langkah agar user lain tidak dapat memodifikasi resep orang lain.
     - Tangani duplikasi `UNIQUE (recipe_id, step_number)` pada `steps` dengan status `409 Conflict`.
-- [ ] **Handler & Router**:
+- [x] **Handler & Router**:
   - `internal/handler/ingredient_handler.go`:
     - `GET /api/v1/recipes/{id}/ingredients`
     - `POST /api/v1/recipes/{id}/ingredients`
@@ -179,7 +179,7 @@ Bergantung pada entitas `recipes` dari Tahap 4.
 - [x] Minimal 5 tabel ter-migrasi dengan relasi benar (`users`, `categories`, `recipes`, `ingredients`, `steps`).
 - [x] Register dan login berfungsi, token JWT valid.
 - [x] Endpoint terproteksi menolak request tanpa token (`401`).
-- [ ] CRUD berjalan untuk `categories`, `recipes`, `ingredients`, dan `steps`.
+- [x] CRUD berjalan untuk `categories`, `recipes`, `ingredients`, dan `steps`.
 - [x] Hanya pemilik yang dapat mengubah/menghapus resepnya (`403` untuk bukan pemilik).
 - [ ] Format response dan kode status konsisten.
 - [ ] Koleksi Bruno dapat dijalankan end-to-end.

@@ -43,6 +43,14 @@ func Baru(db *sql.DB, cfg *config.Konfigurasi) http.Handler {
 	layananResep := service.BaruLayananResep(repoResep, repoKategori)
 	handlerResep := handler.BaruHandlerResep(layananResep)
 
+	repoBahan := repository.BaruRepositoriBahan(db)
+	layananBahan := service.BaruLayananBahan(repoBahan, repoResep)
+	handlerBahan := handler.BaruHandlerBahan(layananBahan)
+
+	repoLangkah := repository.BaruRepositoriLangkah(db)
+	layananLangkah := service.BaruLayananLangkah(repoLangkah, repoResep)
+	handlerLangkah := handler.BaruHandlerLangkah(layananLangkah)
+
 	r.Route("/api/v1", func(api chi.Router) {
 		api.Get("/health", handlerCekKesehatan(db))
 
@@ -68,6 +76,20 @@ func Baru(db *sql.DB, cfg *config.Konfigurasi) http.Handler {
 				resep.Get("/{id}", handlerResep.AmbilBerdasarkanID)
 				resep.Put("/{id}", handlerResep.Perbarui)
 				resep.Delete("/{id}", handlerResep.Hapus)
+				resep.Get("/{id}/ingredients", handlerBahan.AmbilBerdasarkanResep)
+				resep.Post("/{id}/ingredients", handlerBahan.Buat)
+				resep.Get("/{id}/steps", handlerLangkah.AmbilBerdasarkanResep)
+				resep.Post("/{id}/steps", handlerLangkah.Buat)
+			})
+
+			terproteksi.Route("/ingredients", func(bahan chi.Router) {
+				bahan.Put("/{id}", handlerBahan.Perbarui)
+				bahan.Delete("/{id}", handlerBahan.Hapus)
+			})
+
+			terproteksi.Route("/steps", func(langkah chi.Router) {
+				langkah.Put("/{id}", handlerLangkah.Perbarui)
+				langkah.Delete("/{id}", handlerLangkah.Hapus)
 			})
 		})
 	})

@@ -187,12 +187,30 @@ func (s *layananResep) Hapus(ctx context.Context, id int64, idPengguna int64) er
 }
 
 func (s *layananResep) cariResepMilikPengguna(ctx context.Context, id int64, idPengguna int64, pesanDilarang string) (*model.Resep, error) {
-	resepAda, err := s.repoResep.AmbilBerdasarkanID(ctx, id)
+	return cariResepMilikPenggunaDenganRepo(ctx, s.repoResep, id, idPengguna, pesanDilarang)
+}
+
+func cariResepAtau404(ctx context.Context, repoResep repository.RepositoriResep, id int64) (*model.Resep, error) {
+	resepAda, err := repoResep.AmbilBerdasarkanID(ctx, id)
 	if err != nil {
 		if errors.Is(err, repository.ErrTidakDitemukan) {
 			return nil, ErrorTidakDitemukan("resep tidak ditemukan")
 		}
 		return nil, fmt.Errorf("gagal mencari resep: %w", err)
+	}
+	return resepAda, nil
+}
+
+func cariResepMilikPenggunaDenganRepo(
+	ctx context.Context,
+	repoResep repository.RepositoriResep,
+	id int64,
+	idPengguna int64,
+	pesanDilarang string,
+) (*model.Resep, error) {
+	resepAda, err := cariResepAtau404(ctx, repoResep, id)
+	if err != nil {
+		return nil, err
 	}
 
 	if resepAda.IDPengguna != idPengguna {
