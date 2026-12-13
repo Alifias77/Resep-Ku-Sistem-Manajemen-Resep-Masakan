@@ -103,13 +103,15 @@ func ptrInt(v int) *int {
 	return &v
 }
 
-func siapkanLayananResepUji(t *testing.T) (LayananResep, *mockRepoResep, *mockRepoKategori) {
+func siapkanLayananResepUji(t *testing.T) (LayananResep, *mockRepoResep, *mockRepoKategori, *mockRepoBahan, *mockRepoLangkah) {
 	t.Helper()
 	repoResep := baruMockRepoResep()
 	repoKategori := baruMockRepoKategori()
+	repoBahan := baruMockRepoBahan()
+	repoLangkah := baruMockRepoLangkah()
 	_ = repoKategori.Buat(context.Background(), &model.Kategori{Nama: "Sarapan"})
 	_ = repoKategori.Buat(context.Background(), &model.Kategori{Nama: "Minuman"})
-	return BaruLayananResep(repoResep, repoKategori), repoResep, repoKategori
+	return BaruLayananResep(repoResep, repoKategori, repoBahan, repoLangkah), repoResep, repoKategori, repoBahan, repoLangkah
 }
 
 func periksaKodeErrorAplikasi(t *testing.T, err error, kodeHarapan int) {
@@ -121,7 +123,7 @@ func periksaKodeErrorAplikasi(t *testing.T, err error, kodeHarapan int) {
 }
 
 func TestLayananResep_Buat(t *testing.T) {
-	layanan, repoResep, _ := siapkanLayananResepUji(t)
+	layanan, repoResep, _, _, _ := siapkanLayananResepUji(t)
 
 	dibuat, err := layanan.Buat(context.Background(), 10, model.PermintaanBuatResep{
 		IDKategori: 1,
@@ -178,7 +180,7 @@ func TestLayananResep_Buat(t *testing.T) {
 }
 
 func TestLayananResep_Buat_ValidasiInput(t *testing.T) {
-	layanan, _, _ := siapkanLayananResepUji(t)
+	layanan, _, _, _, _ := siapkanLayananResepUji(t)
 
 	daftarKasus := []struct {
 		nama string
@@ -249,7 +251,7 @@ func TestLayananResep_Buat_ValidasiInput(t *testing.T) {
 }
 
 func TestLayananResep_AmbilBerdasarkanID(t *testing.T) {
-	layanan, _, _ := siapkanLayananResepUji(t)
+	layanan, _, _, repoBahan, repoLangkah := siapkanLayananResepUji(t)
 
 	dibuat, err := layanan.Buat(context.Background(), 1, model.PermintaanBuatResep{
 		IDKategori: 1,
@@ -261,9 +263,33 @@ func TestLayananResep_AmbilBerdasarkanID(t *testing.T) {
 		t.Fatalf("buat resep gagal: %v", err)
 	}
 
+	// Resep tanpa bahan dan langkah tetap mengembalikan slice kosong (bukan nil).
+	detailKosong, err := layanan.AmbilBerdasarkanID(context.Background(), dibuat.ID)
+	if err != nil || detailKosong.Judul != "Soto Ayam" {
+		t.Fatalf("detail resep tidak sesuai: %+v, err=%v", detailKosong, err)
+	}
+	if detailKosong.DaftarBahan == nil || len(detailKosong.DaftarBahan) != 0 {
+		t.Fatalf("mengharapkan daftar bahan slice kosong, dapat %#v", detailKosong.DaftarBahan)
+	}
+	if detailKosong.DaftarLangkah == nil || len(detailKosong.DaftarLangkah) != 0 {
+		t.Fatalf("mengharapkan daftar langkah slice kosong, dapat %#v", detailKosong.DaftarLangkah)
+	}
+
+	// Tambahkan bahan dan langkah dengan nomor tidak berurutan untuk menguji penggabungan terurut.
+	_ = repoBahan.Buat(context.Background(), &model.Bahan{IDResep: dibuat.ID, Nama: "Ayam", Jumlah: 500, Satuan: "gram"})
+	_ = repoBahan.Buat(context.Background(), &model.Bahan{IDResep: dibuat.ID, Nama: "Kunyit", Jumlah: 2, Satuan: "cm"})
+	_ = repoLangkah.Buat(context.Background(), &model.Langkah{IDResep: dibuat.ID, NomorLangkah: 2, Instruksi: "Masukkan ayam"})
+	_ = repoLangkah.Buat(context.Background(), &model.Langkah{IDResep: dibuat.ID, NomorLangkah: 1, Instruksi: "Tumis bumbu"})
+
 	didapat, err := layanan.AmbilBerdasarkanID(context.Background(), dibuat.ID)
-	if err != nil || didapat.Judul != "Soto Ayam" {
-		t.Fatalf("detail resep tidak sesuai: %+v, err=%v", didapat, err)
+	if err != nil {
+		t.Fatalf("ambil detail gabungan gagal: %v", err)
+	}
+	if len(didapat.DaftarBahan) != 2 || didapat.DaftarBahan[0].Nama != "Ayam" || didapat.DaftarBahan[1].Nama != "Kunyit" {
+		t.Fatalf("daftar bahan tidak sesuai: %+v", didapat.DaftarBahan)
+	}
+	if len(didapat.DaftarLangkah) != 2 || didapat.DaftarLangkah[0].NomorLangkah != 1 || didapat.DaftarLangkah[1].NomorLangkah != 2 {
+		t.Fatalf("urutan langkah tidak sesuai: %+v", didapat.DaftarLangkah)
 	}
 
 	_, err = layanan.AmbilBerdasarkanID(context.Background(), 0)
@@ -274,7 +300,7 @@ func TestLayananResep_AmbilBerdasarkanID(t *testing.T) {
 }
 
 func TestLayananResep_AmbilSemua_FilterDanPaginasi(t *testing.T) {
-	layanan, _, _ := siapkanLayananResepUji(t)
+	layanan, _, _, _, _ := siapkanLayananResepUji(t)
 
 	for i := 1; i <= 3; i++ {
 		_, _ = layanan.Buat(context.Background(), 1, model.PermintaanBuatResep{
@@ -330,7 +356,7 @@ func TestLayananResep_AmbilSemua_FilterDanPaginasi(t *testing.T) {
 }
 
 func TestLayananResep_PerbaruiDanHapus_Kepemilikan(t *testing.T) {
-	layanan, _, _ := siapkanLayananResepUji(t)
+	layanan, _, _, _, _ := siapkanLayananResepUji(t)
 
 	dibuat, err := layanan.Buat(context.Background(), 1, model.PermintaanBuatResep{
 		IDKategori: 1,

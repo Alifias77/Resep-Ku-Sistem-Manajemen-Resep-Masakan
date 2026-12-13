@@ -50,3 +50,10 @@ type ResponsDaftarResep struct {
 	DaftarResep []Resep      `json:"recipes"`
 	Paginasi    InfoPaginasi `json:"pagination"`
 }
+
+// DetailResep merepresentasikan respons detail resep gabungan beserta daftar bahan dan langkah memasak.
+type DetailResep struct {
+	Resep
+	DaftarBahan   []Bahan   `json:"ingredients"`
+	DaftarLangkah []Langkah `json:"steps"`
+}

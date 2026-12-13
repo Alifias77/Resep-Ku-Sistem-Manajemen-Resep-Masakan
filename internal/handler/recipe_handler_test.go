@@ -18,7 +18,7 @@ import (
 
 type mockLayananResep struct {
 	fnAmbilSemua         func(ctx context.Context, filter model.FilterResep) (*model.ResponsDaftarResep, error)
-	fnAmbilBerdasarkanID func(ctx context.Context, id int64) (*model.Resep, error)
+	fnAmbilBerdasarkanID func(ctx context.Context, id int64) (*model.DetailResep, error)
 	fnBuat               func(ctx context.Context, idPengguna int64, req model.PermintaanBuatResep) (*model.Resep, error)
 	fnPerbarui           func(ctx context.Context, id int64, idPengguna int64, req model.PermintaanPerbaruiResep) (*model.Resep, error)
 	fnHapus              func(ctx context.Context, id int64, idPengguna int64) error
@@ -28,7 +28,7 @@ func (m *mockLayananResep) AmbilSemua(ctx context.Context, filter model.FilterRe
 	return m.fnAmbilSemua(ctx, filter)
 }
 
-func (m *mockLayananResep) AmbilBerdasarkanID(ctx context.Context, id int64) (*model.Resep, error) {
+func (m *mockLayananResep) AmbilBerdasarkanID(ctx context.Context, id int64) (*model.DetailResep, error) {
 	return m.fnAmbilBerdasarkanID(ctx, id)
 }
 
@@ -102,13 +102,21 @@ func TestHandlerResep(t *testing.T) {
 		}
 	})
 
-	t.Run("GET /recipes/{id} memetakan 200, 400, dan 404", func(t *testing.T) {
+	t.Run("GET /recipes/{id} memetakan 200 dengan ingredients dan steps, 400, dan 404", func(t *testing.T) {
 		r := siapkanRouterUjiResep(BaruHandlerResep(&mockLayananResep{
-			fnAmbilBerdasarkanID: func(_ context.Context, id int64) (*model.Resep, error) {
+			fnAmbilBerdasarkanID: func(_ context.Context, id int64) (*model.DetailResep, error) {
 				if id == 999 {
 					return nil, service.ErrorTidakDitemukan("resep tidak ditemukan")
 				}
-				return &model.Resep{ID: id, Judul: "Soto Ayam"}, nil
+				return &model.DetailResep{
+					Resep: model.Resep{ID: id, Judul: "Soto Ayam"},
+					DaftarBahan: []model.Bahan{
+						{ID: 1, IDResep: id, Nama: "Ayam", Jumlah: 500, Satuan: "gram"},
+					},
+					DaftarLangkah: []model.Langkah{
+						{ID: 1, IDResep: id, NomorLangkah: 1, Instruksi: "Rebus ayam"},
+					},
+				}, nil
 			},
 		}))
 
@@ -126,6 +134,31 @@ func TestHandlerResep(t *testing.T) {
 
 			if rec.Code != tc.kodeStatus {
 				t.Fatalf("untuk %s mengharapkan %d, dapat %d", tc.path, tc.kodeStatus, rec.Code)
+			}
+
+			if tc.kodeStatus == http.StatusOK {
+				var body struct {
+					Sukses bool              `json:"success"`
+					Data   model.DetailResep `json:"data"`
+				}
+				if err := json.Unmarshal(rec.Body.Bytes(), &body); err != nil {
+					t.Fatalf("gagal membaca respons detail resep: %v", err)
+				}
+				if !body.Sukses || body.Data.Judul != "Soto Ayam" || len(body.Data.DaftarBahan) != 1 || len(body.Data.DaftarLangkah) != 1 {
+					t.Fatalf("respons detail resep tidak sesuai: %+v", body)
+				}
+
+				var mentah struct {
+					Data map[string]any `json:"data"`
+				}
+				if err := json.Unmarshal(rec.Body.Bytes(), &mentah); err != nil {
+					t.Fatalf("gagal membaca JSON mentah detail resep: %v", err)
+				}
+				for _, kunci := range []string{"id", "title", "ingredients", "steps"} {
+					if _, ada := mentah.Data[kunci]; !ada {
+						t.Fatalf("field %q tidak ditemukan pada respons detail resep: %v", kunci, mentah.Data)
+					}
+				}
 			}
 		}
 	})

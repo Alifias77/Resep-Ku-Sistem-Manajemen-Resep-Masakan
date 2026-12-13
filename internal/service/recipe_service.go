@@ -21,7 +21,7 @@ const (
 // LayananResep mendefinisikan operasi bisnis untuk resep masakan.
 type LayananResep interface {
 	AmbilSemua(ctx context.Context, filter model.FilterResep) (*model.ResponsDaftarResep, error)
-	AmbilBerdasarkanID(ctx context.Context, id int64) (*model.Resep, error)
+	AmbilBerdasarkanID(ctx context.Context, id int64) (*model.DetailResep, error)
 	Buat(ctx context.Context, idPengguna int64, req model.PermintaanBuatResep) (*model.Resep, error)
 	Perbarui(ctx context.Context, id int64, idPengguna int64, req model.PermintaanPerbaruiResep) (*model.Resep, error)
 	Hapus(ctx context.Context, id int64, idPengguna int64) error
@@ -30,13 +30,22 @@ type LayananResep interface {
 type layananResep struct {
 	repoResep    repository.RepositoriResep
 	repoKategori repository.RepositoriKategori
+	repoBahan    repository.RepositoriBahan
+	repoLangkah  repository.RepositoriLangkah
 }
 
-// BaruLayananResep membuat LayananResep dengan repositori resep dan kategori.
-func BaruLayananResep(repoResep repository.RepositoriResep, repoKategori repository.RepositoriKategori) LayananResep {
+// BaruLayananResep membuat LayananResep dengan repositori resep, kategori, bahan, dan langkah.
+func BaruLayananResep(
+	repoResep repository.RepositoriResep,
+	repoKategori repository.RepositoriKategori,
+	repoBahan repository.RepositoriBahan,
+	repoLangkah repository.RepositoriLangkah,
+) LayananResep {
 	return &layananResep{
 		repoResep:    repoResep,
 		repoKategori: repoKategori,
+		repoBahan:    repoBahan,
+		repoLangkah:  repoLangkah,
 	}
 }
 
@@ -68,21 +77,38 @@ func (s *layananResep) AmbilSemua(ctx context.Context, filter model.FilterResep)
 	}, nil
 }
 
-// AmbilBerdasarkanID mengembalikan detail satu resep atau error 404 jika tidak ditemukan.
-func (s *layananResep) AmbilBerdasarkanID(ctx context.Context, id int64) (*model.Resep, error) {
+// AmbilBerdasarkanID mengembalikan detail gabungan resep beserta daftar bahan dan langkah memasak.
+func (s *layananResep) AmbilBerdasarkanID(ctx context.Context, id int64) (*model.DetailResep, error) {
 	if id <= 0 {
 		return nil, ErrorValidasi("id harus berupa bilangan bulat positif")
 	}
 
-	resep, err := s.repoResep.AmbilBerdasarkanID(ctx, id)
+	resep, err := cariResepAtau404(ctx, s.repoResep, id)
 	if err != nil {
-		if errors.Is(err, repository.ErrTidakDitemukan) {
-			return nil, ErrorTidakDitemukan("resep tidak ditemukan")
-		}
-		return nil, fmt.Errorf("gagal mengambil resep berdasarkan id: %w", err)
+		return nil, err
 	}
 
-	return resep, nil
+	daftarBahan, err := s.repoBahan.AmbilBerdasarkanIDResep(ctx, id)
+	if err != nil {
+		return nil, fmt.Errorf("gagal mengambil daftar bahan resep: %w", err)
+	}
+	if daftarBahan == nil {
+		daftarBahan = make([]model.Bahan, 0)
+	}
+
+	daftarLangkah, err := s.repoLangkah.AmbilBerdasarkanIDResep(ctx, id)
+	if err != nil {
+		return nil, fmt.Errorf("gagal mengambil daftar langkah resep: %w", err)
+	}
+	if daftarLangkah == nil {
+		daftarLangkah = make([]model.Langkah, 0)
+	}
+
+	return &model.DetailResep{
+		Resep:         *resep,
+		DaftarBahan:   daftarBahan,
+		DaftarLangkah: daftarLangkah,
+	}, nil
 }
 
 // Buat memvalidasi input, memeriksa keberadaan kategori, mengisi user_id dari JWT, lalu menyimpan resep.

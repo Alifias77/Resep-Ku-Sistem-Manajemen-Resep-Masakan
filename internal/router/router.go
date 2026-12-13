@@ -40,16 +40,21 @@ func Baru(db *sql.DB, cfg *config.Konfigurasi) http.Handler {
 	handlerKategori := handler.BaruHandlerKategori(layananKategori)
 
 	repoResep := repository.BaruRepositoriResep(db)
-	layananResep := service.BaruLayananResep(repoResep, repoKategori)
+	repoBahan := repository.BaruRepositoriBahan(db)
+	repoLangkah := repository.BaruRepositoriLangkah(db)
+
+	layananResep := service.BaruLayananResep(repoResep, repoKategori, repoBahan, repoLangkah)
 	handlerResep := handler.BaruHandlerResep(layananResep)
 
-	repoBahan := repository.BaruRepositoriBahan(db)
 	layananBahan := service.BaruLayananBahan(repoBahan, repoResep)
 	handlerBahan := handler.BaruHandlerBahan(layananBahan)
 
-	repoLangkah := repository.BaruRepositoriLangkah(db)
 	layananLangkah := service.BaruLayananLangkah(repoLangkah, repoResep)
 	handlerLangkah := handler.BaruHandlerLangkah(layananLangkah)
+
+	repoFavorit := repository.BaruRepositoriFavorit(db)
+	layananFavorit := service.BaruLayananFavorit(repoFavorit, repoResep)
+	handlerFavorit := handler.BaruHandlerFavorit(layananFavorit)
 
 	r.Route("/api/v1", func(api chi.Router) {
 		api.Get("/health", handlerCekKesehatan(db))
@@ -80,6 +85,12 @@ func Baru(db *sql.DB, cfg *config.Konfigurasi) http.Handler {
 				resep.Post("/{id}/ingredients", handlerBahan.Buat)
 				resep.Get("/{id}/steps", handlerLangkah.AmbilBerdasarkanResep)
 				resep.Post("/{id}/steps", handlerLangkah.Buat)
+				resep.Post("/{id}/favorite", handlerFavorit.Tambah)
+				resep.Delete("/{id}/favorite", handlerFavorit.Hapus)
+			})
+
+			terproteksi.Route("/favorites", func(favorit chi.Router) {
+				favorit.Get("/", handlerFavorit.AmbilSemua)
 			})
 
 			terproteksi.Route("/ingredients", func(bahan chi.Router) {

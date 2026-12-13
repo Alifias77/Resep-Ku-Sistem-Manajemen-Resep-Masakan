@@ -16,7 +16,7 @@ Setiap lapisan hanya boleh memanggil lapisan tepat di bawahnya.
 - [x] **Tahap 3:** CRUD `categories`
 - [x] **Tahap 4:** CRUD `recipes` (kepemilikan, filter, pagination)
 - [x] **Tahap 5:** CRUD `ingredients` dan `steps`
-- [ ] **Tahap 6:** Detail resep gabungan dan fitur bonus `favorites`
+- [x] **Tahap 6:** Detail resep gabungan dan fitur bonus `favorites`
 - [ ] **Tahap 7:** Koleksi Bruno, `README.md`, dan audit akhir kode
 
 ---
@@ -138,14 +138,14 @@ Bergantung pada entitas `recipes` dari Tahap 4.
 
 ---
 
-## Tahap 6: Detail Resep Gabungan & Fitur Bonus Favorites
+## Tahap 6: Detail Resep Gabungan & Fitur Bonus Favorites ✅
 
-- [ ] **Detail Resep Gabungan (`GET /api/v1/recipes/{id}`)**:
+- [x] **Detail Resep Gabungan (`GET /api/v1/recipes/{id}`)**:
   - Perluas model/service/handler resep agar `GET /api/v1/recipes/{id}` mengembalikan informasi resep beserta daftar `ingredients` dan `steps` (terurut berdasarkan `step_number`).
-- [ ] **Fitur Bonus Favorites** (opsional sesuai Bagian 4.6, 6, dan 7 PRD):
-  - [ ] Buat dan jalankan migrasi `migrations/006_create_favorites.sql` (`PRIMARY KEY (user_id, recipe_id)`, FK ke `users` dan `recipes` `ON DELETE CASCADE`).
-  - [ ] Buat layer `favorite` (`model/favorite.go`, `repository/favorite_repository.go`, `service/favorite_service.go`, `handler/favorite_handler.go`).
-  - [ ] Daftarkan endpoint terproteksi JWT:
+- [x] **Fitur Bonus Favorites** (opsional sesuai Bagian 4.6, 6, dan 7 PRD):
+  - [x] Buat dan jalankan migrasi `migrations/006_create_favorites.sql` (`PRIMARY KEY (user_id, recipe_id)`, FK ke `users` dan `recipes` `ON DELETE CASCADE`).
+  - [x] Buat layer `favorite` (`model/favorite.go`, `repository/favorite_repository.go`, `service/favorite_service.go`, `handler/favorite_handler.go`).
+  - [x] Daftarkan endpoint terproteksi JWT:
     - `GET /api/v1/favorites`
     - `POST /api/v1/recipes/{id}/favorite`
     - `DELETE /api/v1/recipes/{id}/favorite`
