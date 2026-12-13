@@ -11,68 +11,68 @@ import (
 	"resepku/internal/response"
 )
 
-type contextKey string
+type kunciContext string
 
-const userIDContextKey contextKey = "user_id"
+const kunciIDPengguna kunciContext = "user_id"
 
-// Auth validates the Bearer JWT token and stores the authenticated user_id in the request context.
-func Auth(jwtSecret string) func(http.Handler) http.Handler {
-	secretBytes := []byte(jwtSecret)
+// Autentikasi memvalidasi token JWT Bearer dan menyimpan user_id terautentikasi ke context permintaan.
+func Autentikasi(secretJWT string) func(http.Handler) http.Handler {
+	bytesSecret := []byte(secretJWT)
 
-	return func(next http.Handler) http.Handler {
+	return func(berikutnya http.Handler) http.Handler {
 		return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-			authHeader := strings.TrimSpace(r.Header.Get("Authorization"))
-			if authHeader == "" {
-				response.Error(w, http.StatusUnauthorized, "missing authorization header")
+			headerAuth := strings.TrimSpace(r.Header.Get("Authorization"))
+			if headerAuth == "" {
+				response.Gagal(w, http.StatusUnauthorized, "header Authorization tidak ditemukan")
 				return
 			}
 
-			parts := strings.SplitN(authHeader, " ", 2)
-			if len(parts) != 2 || !strings.EqualFold(parts[0], "Bearer") {
-				response.Error(w, http.StatusUnauthorized, "invalid authorization header format")
+			bagian := strings.SplitN(headerAuth, " ", 2)
+			if len(bagian) != 2 || !strings.EqualFold(bagian[0], "Bearer") {
+				response.Gagal(w, http.StatusUnauthorized, "format header Authorization tidak valid")
 				return
 			}
 
-			tokenString := strings.TrimSpace(parts[1])
-			if tokenString == "" {
-				response.Error(w, http.StatusUnauthorized, "missing bearer token")
+			teksToken := strings.TrimSpace(bagian[1])
+			if teksToken == "" {
+				response.Gagal(w, http.StatusUnauthorized, "token bearer tidak ditemukan")
 				return
 			}
 
-			claims := &model.JWTClaims{}
+			klaim := &model.KlaimJWT{}
 			token, err := jwt.ParseWithClaims(
-				tokenString,
-				claims,
+				teksToken,
+				klaim,
 				func(token *jwt.Token) (any, error) {
 					if _, ok := token.Method.(*jwt.SigningMethodHMAC); !ok {
-						return nil, fmt.Errorf("unexpected signing method: %v", token.Header["alg"])
+						return nil, fmt.Errorf("metode tanda tangan token tidak sesuai: %v", token.Header["alg"])
 					}
-					return secretBytes, nil
+					return bytesSecret, nil
 				},
 				jwt.WithValidMethods([]string{jwt.SigningMethodHS256.Alg()}),
 				jwt.WithExpirationRequired(),
 			)
-			if err != nil || !token.Valid || claims.UserID <= 0 {
-				response.Error(w, http.StatusUnauthorized, "invalid or expired token")
+			if err != nil || !token.Valid || klaim.IDPengguna <= 0 {
+				response.Gagal(w, http.StatusUnauthorized, "token tidak valid atau sudah kedaluwarsa")
 				return
 			}
 
-			ctx := WithUserID(r.Context(), claims.UserID)
-			next.ServeHTTP(w, r.WithContext(ctx))
+			ctx := SimpanIDPenggunaKeContext(r.Context(), klaim.IDPengguna)
+			berikutnya.ServeHTTP(w, r.WithContext(ctx))
 		})
 	}
 }
 
-// WithUserID stores an authenticated user ID into ctx.
-func WithUserID(ctx context.Context, userID int64) context.Context {
-	return context.WithValue(ctx, userIDContextKey, userID)
+// SimpanIDPenggunaKeContext menyimpan ID pengguna yang terautentikasi ke dalam ctx.
+func SimpanIDPenggunaKeContext(ctx context.Context, idPengguna int64) context.Context {
+	return context.WithValue(ctx, kunciIDPengguna, idPengguna)
 }
 
-// UserIDFromContext retrieves the authenticated user ID from ctx.
-func UserIDFromContext(ctx context.Context) (int64, bool) {
-	userID, ok := ctx.Value(userIDContextKey).(int64)
-	if !ok || userID <= 0 {
+// AmbilIDPenggunaDariContext mengambil ID pengguna yang terautentikasi dari ctx.
+func AmbilIDPenggunaDariContext(ctx context.Context) (int64, bool) {
+	idPengguna, ok := ctx.Value(kunciIDPengguna).(int64)
+	if !ok || idPengguna <= 0 {
 		return 0, false
 	}
-	return userID, true
+	return idPengguna, true
 }

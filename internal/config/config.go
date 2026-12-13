@@ -10,79 +10,79 @@ import (
 	"github.com/joho/godotenv"
 )
 
-// Config holds application configuration loaded from environment variables.
-type Config struct {
-	AppPort         string
-	DBHost          string
-	DBPort          string
-	DBUser          string
-	DBPassword      string
-	DBName          string
-	JWTSecret       string
-	JWTExpiresHours int
+// Konfigurasi menyimpan seluruh pengaturan aplikasi dari variabel environment.
+type Konfigurasi struct {
+	PortAplikasi      string
+	HostDB            string
+	PortDB            string
+	UserDB            string
+	PasswordDB        string
+	NamaDB            string
+	SecretJWT         string
+	MasaBerlakuJWTJam int
 }
 
-// Load reads environment variables (optionally from .env) and validates required settings.
-func Load() (*Config, error) {
+// Muat membaca variabel environment (opsional dari .env) dan memvalidasi nilai wajib.
+func Muat() (*Konfigurasi, error) {
 	if err := godotenv.Load(); err != nil && !errors.Is(err, os.ErrNotExist) {
-		return nil, fmt.Errorf("load .env file: %w", err)
+		return nil, fmt.Errorf("gagal memuat file .env: %w", err)
 	}
 
-	expiresHours, err := getPositiveIntEnv("JWT_EXPIRES_HOURS", 24)
+	masaBerlakuJam, err := ambilEnvIntPositif("JWT_EXPIRES_HOURS", 24)
 	if err != nil {
 		return nil, err
 	}
 
-	cfg := &Config{
-		AppPort:         getEnvOrDefault("APP_PORT", "8080"),
-		DBHost:          getEnvOrDefault("DB_HOST", "127.0.0.1"),
-		DBPort:          getEnvOrDefault("DB_PORT", "3306"),
-		DBUser:          strings.TrimSpace(os.Getenv("DB_USER")),
-		DBPassword:      os.Getenv("DB_PASSWORD"),
-		DBName:          strings.TrimSpace(os.Getenv("DB_NAME")),
-		JWTSecret:       strings.TrimSpace(os.Getenv("JWT_SECRET")),
-		JWTExpiresHours: expiresHours,
+	cfg := &Konfigurasi{
+		PortAplikasi:      ambilEnvAtauDefault("APP_PORT", "8080"),
+		HostDB:            ambilEnvAtauDefault("DB_HOST", "127.0.0.1"),
+		PortDB:            ambilEnvAtauDefault("DB_PORT", "3306"),
+		UserDB:            strings.TrimSpace(os.Getenv("DB_USER")),
+		PasswordDB:        os.Getenv("DB_PASSWORD"),
+		NamaDB:            strings.TrimSpace(os.Getenv("DB_NAME")),
+		SecretJWT:         strings.TrimSpace(os.Getenv("JWT_SECRET")),
+		MasaBerlakuJWTJam: masaBerlakuJam,
 	}
 
-	if err := cfg.validate(); err != nil {
+	if err := cfg.validasi(); err != nil {
 		return nil, err
 	}
 
 	return cfg, nil
 }
 
-func (c *Config) validate() error {
-	var missing []string
-	if c.DBUser == "" {
-		missing = append(missing, "DB_USER")
+func (k *Konfigurasi) validasi() error {
+	var kurang []string
+	if k.UserDB == "" {
+		kurang = append(kurang, "DB_USER")
 	}
-	if c.DBName == "" {
-		missing = append(missing, "DB_NAME")
+	if k.NamaDB == "" {
+		kurang = append(kurang, "DB_NAME")
 	}
-	if c.JWTSecret == "" {
-		missing = append(missing, "JWT_SECRET")
+	if k.SecretJWT == "" {
+		kurang = append(kurang, "JWT_SECRET")
 	}
-	if len(missing) > 0 {
-		return fmt.Errorf("missing required environment variables: %s", strings.Join(missing, ", "))
+	if len(kurang) > 0 {
+		return fmt.Errorf("variabel environment wajib belum diisi: %s", strings.Join(kurang, ", "))
 	}
 	return nil
 }
 
-func getEnvOrDefault(key, fallback string) string {
-	if val := strings.TrimSpace(os.Getenv(key)); val != "" {
-		return val
+func ambilEnvAtauDefault(kunci, bawaan string) string {
+	if nilai := strings.TrimSpace(os.Getenv(kunci)); nilai != "" {
+		return nilai
 	}
-	return fallback
+	return bawaan
 }
 
-func getPositiveIntEnv(key string, fallback int) (int, error) {
-	raw := strings.TrimSpace(os.Getenv(key))
-	if raw == "" {
-		return fallback, nil
+func ambilEnvIntPositif(kunci string, bawaan int) (int, error) {
+	mentah := strings.TrimSpace(os.Getenv(kunci))
+	if mentah == "" {
+		return bawaan, nil
 	}
-	val, err := strconv.Atoi(raw)
-	if err != nil || val <= 0 {
-		return 0, fmt.Errorf("invalid %s: must be a positive integer", key)
+	nilai, err := strconv.Atoi(mentah)
+	if err != nil || nilai <= 0 {
+		return 0, fmt.Errorf("nilai %s tidak valid: harus berupa bilangan bulat positif", kunci)
 	}
-	return val, nil
+	return nilai, nil
 }

@@ -14,8 +14,8 @@ import (
 	"resepku/internal/service"
 )
 
-// New configures the chi router, middleware, and API v1 routes.
-func New(db *sql.DB, cfg *config.Config) http.Handler {
+// Baru mengonfigurasi router chi, middleware dasar, dan seluruh rute API v1.
+func Baru(db *sql.DB, cfg *config.Konfigurasi) http.Handler {
 	r := chi.NewRouter()
 
 	r.Use(chimiddleware.RequestID)
@@ -24,45 +24,55 @@ func New(db *sql.DB, cfg *config.Config) http.Handler {
 	r.Use(chimiddleware.Recoverer)
 
 	r.NotFound(func(w http.ResponseWriter, r *http.Request) {
-		response.Error(w, http.StatusNotFound, "route not found")
+		response.Gagal(w, http.StatusNotFound, "rute tidak ditemukan")
 	})
 
 	r.MethodNotAllowed(func(w http.ResponseWriter, r *http.Request) {
-		response.Error(w, http.StatusMethodNotAllowed, "method not allowed")
+		response.Gagal(w, http.StatusMethodNotAllowed, "metode HTTP tidak diizinkan")
 	})
 
-	userRepo := repository.NewUserRepository(db)
-	authService := service.NewAuthService(userRepo, cfg.JWTSecret, cfg.JWTExpiresHours)
-	authHandler := handler.NewAuthHandler(authService)
+	repoPengguna := repository.BaruRepositoriPengguna(db)
+	layananAuth := service.BaruLayananAutentikasi(repoPengguna, cfg.SecretJWT, cfg.MasaBerlakuJWTJam)
+	handlerAuth := handler.BaruHandlerAutentikasi(layananAuth)
+
+	repoKategori := repository.BaruRepositoriKategori(db)
+	layananKategori := service.BaruLayananKategori(repoKategori)
+	handlerKategori := handler.BaruHandlerKategori(layananKategori)
 
 	r.Route("/api/v1", func(api chi.Router) {
-		api.Get("/health", healthHandler(db))
+		api.Get("/health", handlerCekKesehatan(db))
 
 		api.Route("/auth", func(auth chi.Router) {
-			auth.Post("/register", authHandler.Register)
-			auth.Post("/login", authHandler.Login)
+			auth.Post("/register", handlerAuth.Daftar)
+			auth.Post("/login", handlerAuth.Masuk)
 		})
 
-		api.Group(func(protected chi.Router) {
-			protected.Use(middleware.Auth(cfg.JWTSecret))
-			// Protected endpoints (categories, recipes, ingredients, steps, favorites)
-			// will be registered here in Stages 3-6.
+		api.Group(func(terproteksi chi.Router) {
+			terproteksi.Use(middleware.Autentikasi(cfg.SecretJWT))
+
+			terproteksi.Route("/categories", func(kategori chi.Router) {
+				kategori.Get("/", handlerKategori.AmbilSemua)
+				kategori.Post("/", handlerKategori.Buat)
+				kategori.Get("/{id}", handlerKategori.AmbilBerdasarkanID)
+				kategori.Put("/{id}", handlerKategori.Perbarui)
+				kategori.Delete("/{id}", handlerKategori.Hapus)
+			})
 		})
 	})
 
 	return r
 }
 
-func healthHandler(db *sql.DB) http.HandlerFunc {
+func handlerCekKesehatan(db *sql.DB) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
 		if err := db.PingContext(r.Context()); err != nil {
-			response.InternalError(w, err)
+			response.ErrorInternal(w, err)
 			return
 		}
 
-		response.Success(w, http.StatusOK, "server is healthy", map[string]string{
+		response.Sukses(w, http.StatusOK, "server sehat", map[string]string{
 			"status":   "ok",
-			"database": "connected",
+			"database": "terhubung",
 		})
 	}
 }

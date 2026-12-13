@@ -5,64 +5,64 @@ import (
 	"net/http"
 )
 
-// AppError represents a domain or validation error mapped to an HTTP status code.
-type AppError struct {
-	StatusCode int
-	Message    string
-	Errors     []string
-	Err        error
+// ErrorAplikasi merepresentasikan error domain atau validasi yang dipetakan ke kode status HTTP.
+type ErrorAplikasi struct {
+	KodeStatus  int
+	Pesan       string
+	DaftarError []string
+	Err         error
 }
 
-// Error implements the error interface.
-func (e *AppError) Error() string {
+// Error mengimplementasikan interface error.
+func (e *ErrorAplikasi) Error() string {
 	if e.Err != nil {
-		return fmt.Sprintf("%s: %v", e.Message, e.Err)
+		return fmt.Sprintf("%s: %v", e.Pesan, e.Err)
 	}
-	return e.Message
+	return e.Pesan
 }
 
-// Unwrap returns the wrapped underlying error, if any.
-func (e *AppError) Unwrap() error {
+// Unwrap mengembalikan error asli yang dibungkus, jika ada.
+func (e *ErrorAplikasi) Unwrap() error {
 	return e.Err
 }
 
-// ValidationError constructs a 400 Bad Request error with field-level messages.
-func ValidationError(details ...string) *AppError {
-	return &AppError{
-		StatusCode: http.StatusBadRequest,
-		Message:    "validation error",
-		Errors:     details,
+// ErrorValidasi membuat error 400 Bad Request dengan detail pesan validasi per field.
+func ErrorValidasi(detail ...string) *ErrorAplikasi {
+	return &ErrorAplikasi{
+		KodeStatus:  http.StatusBadRequest,
+		Pesan:       "validasi gagal",
+		DaftarError: detail,
 	}
 }
 
-// UnauthorizedError constructs a 401 Unauthorized error.
-func UnauthorizedError(message string) *AppError {
-	return &AppError{
-		StatusCode: http.StatusUnauthorized,
-		Message:    message,
+// ErrorTidakTerautentikasi membuat error 401 Unauthorized.
+func ErrorTidakTerautentikasi(pesan string) *ErrorAplikasi {
+	return &ErrorAplikasi{
+		KodeStatus: http.StatusUnauthorized,
+		Pesan:      pesan,
 	}
 }
 
-// ForbiddenError constructs a 403 Forbidden error.
-func ForbiddenError(message string) *AppError {
-	return &AppError{
-		StatusCode: http.StatusForbidden,
-		Message:    message,
+// ErrorDilarang membuat error 403 Forbidden.
+func ErrorDilarang(pesan string) *ErrorAplikasi {
+	return &ErrorAplikasi{
+		KodeStatus: http.StatusForbidden,
+		Pesan:      pesan,
 	}
 }
 
-// NotFoundError constructs a 404 Not Found error.
-func NotFoundError(message string) *AppError {
-	return &AppError{
-		StatusCode: http.StatusNotFound,
-		Message:    message,
+// ErrorTidakDitemukan membuat error 404 Not Found.
+func ErrorTidakDitemukan(pesan string) *ErrorAplikasi {
+	return &ErrorAplikasi{
+		KodeStatus: http.StatusNotFound,
+		Pesan:      pesan,
 	}
 }
 
-// ConflictError constructs a 409 Conflict error.
-func ConflictError(message string) *AppError {
-	return &AppError{
-		StatusCode: http.StatusConflict,
-		Message:    message,
+// ErrorKonflik membuat error 409 Conflict.
+func ErrorKonflik(pesan string) *ErrorAplikasi {
+	return &ErrorAplikasi{
+		KodeStatus: http.StatusConflict,
+		Pesan:      pesan,
 	}
 }

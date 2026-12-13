@@ -7,21 +7,21 @@ import (
 )
 
 const (
-	mysqlErrDuplicateEntry           uint16 = 1062
-	mysqlErrForeignKeyReferencedRow  uint16 = 1451
-	mysqlErrForeignKeyCannotAddChild uint16 = 1452
+	kodeMySQLDuplikat           uint16 = 1062
+	kodeMySQLForeignKeyDipakai  uint16 = 1451
+	kodeMySQLForeignKeyIndukAda uint16 = 1452
 )
 
 var (
-	// ErrNotFound indicates the requested record does not exist.
-	ErrNotFound = errors.New("record not found")
-	// ErrDuplicate indicates a unique constraint violation.
-	ErrDuplicate = errors.New("duplicate record")
-	// ErrForeignKeyConstraint indicates a foreign key constraint violation.
-	ErrForeignKeyConstraint = errors.New("foreign key constraint violation")
+	// ErrTidakDitemukan menandakan data yang diminta tidak ada di database.
+	ErrTidakDitemukan = errors.New("data tidak ditemukan")
+	// ErrDuplikat menandakan pelanggaran constraint unik (unique key).
+	ErrDuplikat = errors.New("data duplikat")
+	// ErrRelasiForeignKey menandakan pelanggaran constraint foreign key.
+	ErrRelasiForeignKey = errors.New("pelanggaran relasi foreign key")
 )
 
-func isMySQLErrorCode(err error, code uint16) bool {
-	var mysqlErr *mysql.MySQLError
-	return errors.As(err, &mysqlErr) && mysqlErr.Number == code
+func adalahKodeErrorMySQL(err error, kode uint16) bool {
+	var errMySQL *mysql.MySQLError
+	return errors.As(err, &errMySQL) && errMySQL.Number == kode
 }

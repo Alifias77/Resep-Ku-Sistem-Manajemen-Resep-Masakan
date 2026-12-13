@@ -17,192 +17,192 @@ import (
 )
 
 const (
-	defaultJWTExpiresHours = 24
-	minPasswordLength      = 6
-	maxPasswordBytes       = 72
-	maxUserNameLength      = 100
-	maxUserEmailLength     = 150
+	masaBerlakuJWTDefaultJam = 24
+	panjangPasswordMinimal   = 6
+	maksBytePassword         = 72
+	maksPanjangNamaPengguna  = 100
+	maksPanjangEmailPengguna = 150
 )
 
-// AuthService defines authentication business operations.
-type AuthService interface {
-	Register(ctx context.Context, req model.RegisterRequest) (*model.UserResponse, error)
-	Login(ctx context.Context, req model.LoginRequest) (*model.LoginResponse, error)
+// LayananAutentikasi mendefinisikan operasi bisnis untuk registrasi dan login.
+type LayananAutentikasi interface {
+	Daftar(ctx context.Context, req model.PermintaanDaftar) (*model.ResponsPengguna, error)
+	Masuk(ctx context.Context, req model.PermintaanMasuk) (*model.ResponsMasuk, error)
 }
 
-type authService struct {
-	userRepo  repository.UserRepository
-	jwtSecret string
-	tokenTTL  time.Duration
+type layananAutentikasi struct {
+	repoPengguna repository.RepositoriPengguna
+	secretJWT    string
+	masaBerlaku  time.Duration
 }
 
-// NewAuthService creates an AuthService configured with the repository and JWT settings.
-func NewAuthService(userRepo repository.UserRepository, jwtSecret string, jwtExpiresHours int) AuthService {
-	if jwtExpiresHours <= 0 {
-		jwtExpiresHours = defaultJWTExpiresHours
+// BaruLayananAutentikasi membuat LayananAutentikasi dengan repositori dan pengaturan JWT.
+func BaruLayananAutentikasi(repoPengguna repository.RepositoriPengguna, secretJWT string, masaBerlakuJam int) LayananAutentikasi {
+	if masaBerlakuJam <= 0 {
+		masaBerlakuJam = masaBerlakuJWTDefaultJam
 	}
-	return &authService{
-		userRepo:  userRepo,
-		jwtSecret: jwtSecret,
-		tokenTTL:  time.Duration(jwtExpiresHours) * time.Hour,
+	return &layananAutentikasi{
+		repoPengguna: repoPengguna,
+		secretJWT:    secretJWT,
+		masaBerlaku:  time.Duration(masaBerlakuJam) * time.Hour,
 	}
 }
 
-// Register validates user input, enforces unique email, hashes the password, and stores the user.
-func (s *authService) Register(ctx context.Context, req model.RegisterRequest) (*model.UserResponse, error) {
-	name := strings.TrimSpace(req.Name)
-	email := normalizeEmail(req.Email)
+// Daftar memvalidasi input, memeriksa keunikan email, mengenkripsi password dengan bcrypt, dan menyimpan pengguna.
+func (s *layananAutentikasi) Daftar(ctx context.Context, req model.PermintaanDaftar) (*model.ResponsPengguna, error) {
+	nama := strings.TrimSpace(req.Nama)
+	email := normalisasiEmail(req.Email)
 
-	if validationErrs := validateRegisterInput(name, email, req.Password); len(validationErrs) > 0 {
-		return nil, ValidationError(validationErrs...)
+	if daftarError := validasiInputDaftar(nama, email, req.Password); len(daftarError) > 0 {
+		return nil, ErrorValidasi(daftarError...)
 	}
 
-	existingUser, err := s.userRepo.FindByEmail(ctx, email)
-	if err == nil && existingUser != nil {
-		return nil, ConflictError("email already registered")
+	penggunaAda, err := s.repoPengguna.CariBerdasarkanEmail(ctx, email)
+	if err == nil && penggunaAda != nil {
+		return nil, ErrorKonflik("email sudah terdaftar")
 	}
-	if err != nil && !errors.Is(err, repository.ErrNotFound) {
-		return nil, fmt.Errorf("check existing user email: %w", err)
+	if err != nil && !errors.Is(err, repository.ErrTidakDitemukan) {
+		return nil, fmt.Errorf("gagal memeriksa email terdaftar: %w", err)
 	}
 
-	hashedPassword, err := bcrypt.GenerateFromPassword([]byte(req.Password), bcrypt.DefaultCost)
+	passwordHash, err := bcrypt.GenerateFromPassword([]byte(req.Password), bcrypt.DefaultCost)
 	if err != nil {
-		return nil, fmt.Errorf("hash password: %w", err)
+		return nil, fmt.Errorf("gagal meng-hash password: %w", err)
 	}
 
-	user := &model.User{
-		Name:     name,
+	pengguna := &model.Pengguna{
+		Nama:     nama,
 		Email:    email,
-		Password: string(hashedPassword),
+		Password: string(passwordHash),
 	}
-	if err := s.userRepo.Create(ctx, user); err != nil {
-		if errors.Is(err, repository.ErrDuplicate) {
-			return nil, ConflictError("email already registered")
+	if err := s.repoPengguna.Buat(ctx, pengguna); err != nil {
+		if errors.Is(err, repository.ErrDuplikat) {
+			return nil, ErrorKonflik("email sudah terdaftar")
 		}
-		return nil, fmt.Errorf("create user: %w", err)
+		return nil, fmt.Errorf("gagal menyimpan pengguna: %w", err)
 	}
 
-	res := user.ToResponse()
-	return &res, nil
+	respons := pengguna.KeRespons()
+	return &respons, nil
 }
 
-// Login verifies credentials with bcrypt and issues a signed JWT valid for the configured duration.
-func (s *authService) Login(ctx context.Context, req model.LoginRequest) (*model.LoginResponse, error) {
-	email := normalizeEmail(req.Email)
+// Masuk memverifikasi kredensial dengan bcrypt dan menerbitkan token JWT sesuai masa berlaku konfigurasi.
+func (s *layananAutentikasi) Masuk(ctx context.Context, req model.PermintaanMasuk) (*model.ResponsMasuk, error) {
+	email := normalisasiEmail(req.Email)
 
-	if validationErrs := validateLoginInput(email, req.Password); len(validationErrs) > 0 {
-		return nil, ValidationError(validationErrs...)
+	if daftarError := validasiInputMasuk(email, req.Password); len(daftarError) > 0 {
+		return nil, ErrorValidasi(daftarError...)
 	}
 
-	user, err := s.userRepo.FindByEmail(ctx, email)
+	pengguna, err := s.repoPengguna.CariBerdasarkanEmail(ctx, email)
 	if err != nil {
-		if errors.Is(err, repository.ErrNotFound) {
-			return nil, UnauthorizedError("invalid email or password")
+		if errors.Is(err, repository.ErrTidakDitemukan) {
+			return nil, ErrorTidakTerautentikasi("email atau password salah")
 		}
-		return nil, fmt.Errorf("find user for login: %w", err)
+		return nil, fmt.Errorf("gagal mencari pengguna untuk login: %w", err)
 	}
 
-	if err := bcrypt.CompareHashAndPassword([]byte(user.Password), []byte(req.Password)); err != nil {
+	if err := bcrypt.CompareHashAndPassword([]byte(pengguna.Password), []byte(req.Password)); err != nil {
 		if errors.Is(err, bcrypt.ErrMismatchedHashAndPassword) ||
 			errors.Is(err, bcrypt.ErrHashTooShort) ||
 			errors.Is(err, bcrypt.ErrPasswordTooLong) {
-			return nil, UnauthorizedError("invalid email or password")
+			return nil, ErrorTidakTerautentikasi("email atau password salah")
 		}
-		return nil, fmt.Errorf("compare password: %w", err)
+		return nil, fmt.Errorf("gagal memverifikasi password: %w", err)
 	}
 
-	token, err := s.generateToken(user.ID)
+	token, err := s.buatToken(pengguna.ID)
 	if err != nil {
-		return nil, fmt.Errorf("generate jwt token: %w", err)
+		return nil, fmt.Errorf("gagal membuat token jwt: %w", err)
 	}
 
-	return &model.LoginResponse{
-		Token: token,
-		User:  user.ToResponse(),
+	return &model.ResponsMasuk{
+		Token:    token,
+		Pengguna: pengguna.KeRespons(),
 	}, nil
 }
 
-func (s *authService) generateToken(userID int64) (string, error) {
-	now := time.Now()
-	claims := model.JWTClaims{
-		UserID: userID,
+func (s *layananAutentikasi) buatToken(idPengguna int64) (string, error) {
+	sekarang := time.Now()
+	klaim := model.KlaimJWT{
+		IDPengguna: idPengguna,
 		RegisteredClaims: jwt.RegisteredClaims{
-			Subject:   strconv.FormatInt(userID, 10),
-			IssuedAt:  jwt.NewNumericDate(now),
-			ExpiresAt: jwt.NewNumericDate(now.Add(s.tokenTTL)),
+			Subject:   strconv.FormatInt(idPengguna, 10),
+			IssuedAt:  jwt.NewNumericDate(sekarang),
+			ExpiresAt: jwt.NewNumericDate(sekarang.Add(s.masaBerlaku)),
 		},
 	}
 
-	token := jwt.NewWithClaims(jwt.SigningMethodHS256, claims)
-	return token.SignedString([]byte(s.jwtSecret))
+	token := jwt.NewWithClaims(jwt.SigningMethodHS256, klaim)
+	return token.SignedString([]byte(s.secretJWT))
 }
 
-func normalizeEmail(email string) string {
+func normalisasiEmail(email string) string {
 	return strings.TrimSpace(strings.ToLower(email))
 }
 
-func validateRegisterInput(name, email, password string) []string {
-	var errs []string
+func validasiInputDaftar(nama, email, password string) []string {
+	var daftarError []string
 
-	if name == "" {
-		errs = append(errs, "name is required")
-	} else if utf8.RuneCountInString(name) > maxUserNameLength {
-		errs = append(errs, fmt.Sprintf("name must be at most %d characters", maxUserNameLength))
+	if nama == "" {
+		daftarError = append(daftarError, "nama wajib diisi")
+	} else if utf8.RuneCountInString(nama) > maksPanjangNamaPengguna {
+		daftarError = append(daftarError, fmt.Sprintf("nama maksimal %d karakter", maksPanjangNamaPengguna))
 	}
 
-	errs = append(errs, validateEmailField(email)...)
+	daftarError = append(daftarError, validasiFieldEmail(email)...)
 
 	if strings.TrimSpace(password) == "" {
-		errs = append(errs, "password is required")
+		daftarError = append(daftarError, "password wajib diisi")
 	} else {
-		if utf8.RuneCountInString(password) < minPasswordLength {
-			errs = append(errs, fmt.Sprintf("password must be at least %d characters", minPasswordLength))
+		if utf8.RuneCountInString(password) < panjangPasswordMinimal {
+			daftarError = append(daftarError, fmt.Sprintf("password minimal %d karakter", panjangPasswordMinimal))
 		}
-		if len([]byte(password)) > maxPasswordBytes {
-			errs = append(errs, fmt.Sprintf("password must be at most %d bytes", maxPasswordBytes))
+		if len([]byte(password)) > maksBytePassword {
+			daftarError = append(daftarError, fmt.Sprintf("password maksimal %d byte", maksBytePassword))
 		}
 	}
 
-	return errs
+	return daftarError
 }
 
-func validateLoginInput(email, password string) []string {
-	var errs []string
+func validasiInputMasuk(email, password string) []string {
+	var daftarError []string
 
-	errs = append(errs, validateEmailField(email)...)
+	daftarError = append(daftarError, validasiFieldEmail(email)...)
 
 	if password == "" {
-		errs = append(errs, "password is required")
+		daftarError = append(daftarError, "password wajib diisi")
 	}
 
-	return errs
+	return daftarError
 }
 
-func validateEmailField(email string) []string {
+func validasiFieldEmail(email string) []string {
 	if email == "" {
-		return []string{"email is required"}
+		return []string{"email wajib diisi"}
 	}
-	if utf8.RuneCountInString(email) > maxUserEmailLength {
-		return []string{fmt.Sprintf("email must be at most %d characters", maxUserEmailLength)}
+	if utf8.RuneCountInString(email) > maksPanjangEmailPengguna {
+		return []string{fmt.Sprintf("email maksimal %d karakter", maksPanjangEmailPengguna)}
 	}
-	if !isValidEmail(email) {
-		return []string{"email must be a valid email address"}
+	if !adalahEmailValid(email) {
+		return []string{"format email tidak valid"}
 	}
 	return nil
 }
 
-func isValidEmail(email string) bool {
+func adalahEmailValid(email string) bool {
 	if strings.ContainsAny(email, " \t\r\n") {
 		return false
 	}
-	addr, err := mail.ParseAddress(email)
-	if err != nil || addr.Address != email {
+	alamat, err := mail.ParseAddress(email)
+	if err != nil || alamat.Address != email {
 		return false
 	}
-	at := strings.LastIndex(email, "@")
-	if at <= 0 || at == len(email)-1 {
+	posisiAt := strings.LastIndex(email, "@")
+	if posisiAt <= 0 || posisiAt == len(email)-1 {
 		return false
 	}
-	domain := email[at+1:]
+	domain := email[posisiAt+1:]
 	return strings.Contains(domain, ".") && !strings.HasPrefix(domain, ".") && !strings.HasSuffix(domain, ".")
 }

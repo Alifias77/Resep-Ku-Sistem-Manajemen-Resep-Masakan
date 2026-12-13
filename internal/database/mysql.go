@@ -11,35 +11,35 @@ import (
 	"resepku/internal/config"
 )
 
-// NewMySQL opens a MySQL connection pool and verifies connectivity with PingContext.
-func NewMySQL(cfg *config.Config) (*sql.DB, error) {
-	mysqlCfg := mysql.NewConfig()
-	mysqlCfg.User = cfg.DBUser
-	mysqlCfg.Passwd = cfg.DBPassword
-	mysqlCfg.Net = "tcp"
-	mysqlCfg.Addr = net.JoinHostPort(cfg.DBHost, cfg.DBPort)
-	mysqlCfg.DBName = cfg.DBName
-	mysqlCfg.ParseTime = true
-	mysqlCfg.Loc = time.Local
-	mysqlCfg.Params = map[string]string{
+// BukaMySQL membuka pool koneksi MySQL dan memverifikasi koneksi dengan PingContext.
+func BukaMySQL(cfg *config.Konfigurasi) (*sql.DB, error) {
+	cfgMySQL := mysql.NewConfig()
+	cfgMySQL.User = cfg.UserDB
+	cfgMySQL.Passwd = cfg.PasswordDB
+	cfgMySQL.Net = "tcp"
+	cfgMySQL.Addr = net.JoinHostPort(cfg.HostDB, cfg.PortDB)
+	cfgMySQL.DBName = cfg.NamaDB
+	cfgMySQL.ParseTime = true
+	cfgMySQL.Loc = time.Local
+	cfgMySQL.Params = map[string]string{
 		"charset": "utf8mb4",
 	}
 
-	db, err := sql.Open("mysql", mysqlCfg.FormatDSN())
+	db, err := sql.Open("mysql", cfgMySQL.FormatDSN())
 	if err != nil {
-		return nil, fmt.Errorf("open mysql connection: %w", err)
+		return nil, fmt.Errorf("gagal membuka koneksi mysql: %w", err)
 	}
 
 	db.SetMaxOpenConns(25)
 	db.SetMaxIdleConns(10)
 	db.SetConnMaxLifetime(5 * time.Minute)
 
-	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
-	defer cancel()
+	ctx, batal := context.WithTimeout(context.Background(), 5*time.Second)
+	defer batal()
 
 	if err := db.PingContext(ctx); err != nil {
 		_ = db.Close()
-		return nil, fmt.Errorf("ping mysql database: %w", err)
+		return nil, fmt.Errorf("gagal ping database mysql: %w", err)
 	}
 
 	return db, nil

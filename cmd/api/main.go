@@ -16,46 +16,46 @@ import (
 )
 
 func main() {
-	cfg, err := config.Load()
+	cfg, err := config.Muat()
 	if err != nil {
-		log.Fatalf("failed to load configuration: %v", err)
+		log.Fatalf("gagal memuat konfigurasi: %v", err)
 	}
 
-	db, err := database.NewMySQL(cfg)
+	db, err := database.BukaMySQL(cfg)
 	if err != nil {
-		log.Fatalf("failed to connect to database: %v", err)
+		log.Fatalf("gagal terhubung ke database: %v", err)
 	}
 	defer func() {
 		if err := db.Close(); err != nil {
-			log.Printf("error closing database: %v", err)
+			log.Printf("gagal menutup koneksi database: %v", err)
 		}
 	}()
 
-	srv := &http.Server{
-		Addr:         ":" + cfg.AppPort,
-		Handler:      router.New(db, cfg),
+	server := &http.Server{
+		Addr:         ":" + cfg.PortAplikasi,
+		Handler:      router.Baru(db, cfg),
 		ReadTimeout:  10 * time.Second,
 		WriteTimeout: 10 * time.Second,
 		IdleTimeout:  60 * time.Second,
 	}
 
-	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
-	defer stop()
+	ctx, hentikan := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
+	defer hentikan()
 
 	go func() {
-		log.Printf("ResepKu API server listening on port %s", cfg.AppPort)
-		if err := srv.ListenAndServe(); err != nil && !errors.Is(err, http.ErrServerClosed) {
-			log.Fatalf("server error: %v", err)
+		log.Printf("server API ResepKu berjalan di port %s", cfg.PortAplikasi)
+		if err := server.ListenAndServe(); err != nil && !errors.Is(err, http.ErrServerClosed) {
+			log.Fatalf("error server: %v", err)
 		}
 	}()
 
 	<-ctx.Done()
-	log.Println("shutting down server...")
+	log.Println("menghentikan server...")
 
-	shutdownCtx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
-	defer cancel()
+	ctxTutup, batal := context.WithTimeout(context.Background(), 5*time.Second)
+	defer batal()
 
-	if err := srv.Shutdown(shutdownCtx); err != nil {
-		log.Printf("graceful shutdown failed: %v", err)
+	if err := server.Shutdown(ctxTutup); err != nil {
+		log.Printf("gagal menghentikan server secara halus: %v", err)
 	}
 }

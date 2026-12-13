@@ -6,54 +6,54 @@ import (
 	"github.com/golang-jwt/jwt/v5"
 )
 
-// User represents a registered user entity in the database.
-type User struct {
-	ID        int64     `json:"id"`
-	Name      string    `json:"name"`
-	Email     string    `json:"email"`
-	Password  string    `json:"-"`
-	CreatedAt time.Time `json:"created_at"`
+// Pengguna merepresentasikan entitas pengguna terdaftar di database.
+type Pengguna struct {
+	ID         int64     `json:"id"`
+	Nama       string    `json:"name"`
+	Email      string    `json:"email"`
+	Password   string    `json:"-"`
+	DibuatPada time.Time `json:"created_at"`
 }
 
-// RegisterRequest represents the JSON payload for POST /api/v1/auth/register.
-type RegisterRequest struct {
-	Name     string `json:"name"`
+// PermintaanDaftar merepresentasikan payload JSON untuk POST /api/v1/auth/register.
+type PermintaanDaftar struct {
+	Nama     string `json:"name"`
 	Email    string `json:"email"`
 	Password string `json:"password"`
 }
 
-// LoginRequest represents the JSON payload for POST /api/v1/auth/login.
-type LoginRequest struct {
+// PermintaanMasuk merepresentasikan payload JSON untuk POST /api/v1/auth/login.
+type PermintaanMasuk struct {
 	Email    string `json:"email"`
 	Password string `json:"password"`
 }
 
-// UserResponse represents the public user DTO returned in API responses without a password field.
-type UserResponse struct {
-	ID        int64     `json:"id"`
-	Name      string    `json:"name"`
-	Email     string    `json:"email"`
-	CreatedAt time.Time `json:"created_at"`
+// ResponsPengguna merepresentasikan data publik pengguna pada respons API tanpa field password.
+type ResponsPengguna struct {
+	ID         int64     `json:"id"`
+	Nama       string    `json:"name"`
+	Email      string    `json:"email"`
+	DibuatPada time.Time `json:"created_at"`
 }
 
-// ToResponse converts a User entity to a UserResponse DTO.
-func (u User) ToResponse() UserResponse {
-	return UserResponse{
-		ID:        u.ID,
-		Name:      u.Name,
-		Email:     u.Email,
-		CreatedAt: u.CreatedAt,
+// KeRespons mengubah entitas Pengguna menjadi DTO ResponsPengguna yang aman.
+func (p Pengguna) KeRespons() ResponsPengguna {
+	return ResponsPengguna{
+		ID:         p.ID,
+		Nama:       p.Nama,
+		Email:      p.Email,
+		DibuatPada: p.DibuatPada,
 	}
 }
 
-// LoginResponse represents the response payload for POST /api/v1/auth/login.
-type LoginResponse struct {
-	Token string       `json:"token"`
-	User  UserResponse `json:"user"`
+// ResponsMasuk merepresentasikan payload respons untuk POST /api/v1/auth/login.
+type ResponsMasuk struct {
+	Token    string          `json:"token"`
+	Pengguna ResponsPengguna `json:"user"`
 }
 
-// JWTClaims defines the claims embedded in ResepKu authentication tokens.
-type JWTClaims struct {
-	UserID int64 `json:"user_id"`
+// KlaimJWT menyimpan klaim khusus yang disematkan di dalam token JWT ResepKu.
+type KlaimJWT struct {
+	IDPengguna int64 `json:"user_id"`
 	jwt.RegisteredClaims
 }

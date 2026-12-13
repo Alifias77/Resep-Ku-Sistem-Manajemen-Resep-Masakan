@@ -12,147 +12,147 @@ import (
 	"resepku/internal/response"
 )
 
-func signTestToken(t *testing.T, secret string, claims model.JWTClaims) string {
+func buatTokenUji(t *testing.T, secret string, klaim model.KlaimJWT) string {
 	t.Helper()
-	token := jwt.NewWithClaims(jwt.SigningMethodHS256, claims)
+	token := jwt.NewWithClaims(jwt.SigningMethodHS256, klaim)
 	signed, err := token.SignedString([]byte(secret))
 	if err != nil {
-		t.Fatalf("sign token: %v", err)
+		t.Fatalf("gagal menandatangani token uji: %v", err)
 	}
 	return signed
 }
 
-func TestAuthMiddleware(t *testing.T) {
-	const secret = "test-middleware-secret"
+func TestMiddlewareAutentikasi(t *testing.T) {
+	const secret = "kunci-middleware-uji"
 
-	protectedHandler := Auth(secret)(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		userID, ok := UserIDFromContext(r.Context())
+	handlerTerproteksi := Autentikasi(secret)(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		idPengguna, ok := AmbilIDPenggunaDariContext(r.Context())
 		if !ok {
-			t.Fatal("expected user_id in context")
+			t.Fatal("mengharapkan user_id tersedia di context")
 		}
-		response.Success(w, http.StatusOK, "ok", map[string]int64{"user_id": userID})
+		response.Sukses(w, http.StatusOK, "ok", map[string]int64{"user_id": idPengguna})
 	}))
 
-	validToken := signTestToken(t, secret, model.JWTClaims{
-		UserID: 42,
+	tokenValid := buatTokenUji(t, secret, model.KlaimJWT{
+		IDPengguna: 42,
 		RegisteredClaims: jwt.RegisteredClaims{
 			IssuedAt:  jwt.NewNumericDate(time.Now()),
 			ExpiresAt: jwt.NewNumericDate(time.Now().Add(time.Hour)),
 		},
 	})
 
-	expiredToken := signTestToken(t, secret, model.JWTClaims{
-		UserID: 42,
+	tokenKedaluwarsa := buatTokenUji(t, secret, model.KlaimJWT{
+		IDPengguna: 42,
 		RegisteredClaims: jwt.RegisteredClaims{
 			IssuedAt:  jwt.NewNumericDate(time.Now().Add(-2 * time.Hour)),
 			ExpiresAt: jwt.NewNumericDate(time.Now().Add(-time.Hour)),
 		},
 	})
 
-	noExpToken := signTestToken(t, secret, model.JWTClaims{
-		UserID: 42,
+	tokenTanpaExp := buatTokenUji(t, secret, model.KlaimJWT{
+		IDPengguna: 42,
 	})
 
-	wrongSecretToken := signTestToken(t, "different-secret", model.JWTClaims{
-		UserID: 42,
+	tokenSecretSalah := buatTokenUji(t, "secret-berbeda", model.KlaimJWT{
+		IDPengguna: 42,
 		RegisteredClaims: jwt.RegisteredClaims{
 			ExpiresAt: jwt.NewNumericDate(time.Now().Add(time.Hour)),
 		},
 	})
 
-	zeroUserToken := signTestToken(t, secret, model.JWTClaims{
-		UserID: 0,
+	tokenIDNol := buatTokenUji(t, secret, model.KlaimJWT{
+		IDPengguna: 0,
 		RegisteredClaims: jwt.RegisteredClaims{
 			ExpiresAt: jwt.NewNumericDate(time.Now().Add(time.Hour)),
 		},
 	})
 
-	cases := []struct {
-		name           string
-		authHeader     string
-		expectedStatus int
-		expectedUserID int64
+	daftarKasus := []struct {
+		nama               string
+		headerAuth         string
+		kodeStatusHarapan  int
+		idPenggunaHarapan  int64
 	}{
 		{
-			name:           "missing authorization header",
-			authHeader:     "",
-			expectedStatus: http.StatusUnauthorized,
+			nama:              "tanpa header authorization",
+			headerAuth:        "",
+			kodeStatusHarapan: http.StatusUnauthorized,
 		},
 		{
-			name:           "non-bearer scheme",
-			authHeader:     "Basic dXNlcjpwYXNz",
-			expectedStatus: http.StatusUnauthorized,
+			nama:              "bukan skema bearer",
+			headerAuth:        "Basic dXNlcjpwYXNz",
+			kodeStatusHarapan: http.StatusUnauthorized,
 		},
 		{
-			name:           "empty bearer token",
-			authHeader:     "Bearer   ",
-			expectedStatus: http.StatusUnauthorized,
+			nama:              "token bearer kosong",
+			headerAuth:        "Bearer   ",
+			kodeStatusHarapan: http.StatusUnauthorized,
 		},
 		{
-			name:           "malformed token",
-			authHeader:     "Bearer not.a.jwt",
-			expectedStatus: http.StatusUnauthorized,
+			nama:              "format token rusak",
+			headerAuth:        "Bearer bukan.token.jwt",
+			kodeStatusHarapan: http.StatusUnauthorized,
 		},
 		{
-			name:           "expired token",
-			authHeader:     "Bearer " + expiredToken,
-			expectedStatus: http.StatusUnauthorized,
+			nama:              "token sudah kedaluwarsa",
+			headerAuth:        "Bearer " + tokenKedaluwarsa,
+			kodeStatusHarapan: http.StatusUnauthorized,
 		},
 		{
-			name:           "token without exp claim",
-			authHeader:     "Bearer " + noExpToken,
-			expectedStatus: http.StatusUnauthorized,
+			nama:              "token tanpa klaim exp",
+			headerAuth:        "Bearer " + tokenTanpaExp,
+			kodeStatusHarapan: http.StatusUnauthorized,
 		},
 		{
-			name:           "token signed with wrong secret",
-			authHeader:     "Bearer " + wrongSecretToken,
-			expectedStatus: http.StatusUnauthorized,
+			nama:              "token dengan secret berbeda",
+			headerAuth:        "Bearer " + tokenSecretSalah,
+			kodeStatusHarapan: http.StatusUnauthorized,
 		},
 		{
-			name:           "token with invalid user_id",
-			authHeader:     "Bearer " + zeroUserToken,
-			expectedStatus: http.StatusUnauthorized,
+			nama:              "token dengan user_id tidak valid",
+			headerAuth:        "Bearer " + tokenIDNol,
+			kodeStatusHarapan: http.StatusUnauthorized,
 		},
 		{
-			name:           "valid bearer token",
-			authHeader:     "Bearer " + validToken,
-			expectedStatus: http.StatusOK,
-			expectedUserID: 42,
+			nama:              "token bearer valid",
+			headerAuth:        "Bearer " + tokenValid,
+			kodeStatusHarapan: http.StatusOK,
+			idPenggunaHarapan: 42,
 		},
 	}
 
-	for _, tc := range cases {
-		t.Run(tc.name, func(t *testing.T) {
-			req := httptest.NewRequest(http.MethodGet, "/api/v1/protected", nil)
-			if tc.authHeader != "" {
-				req.Header.Set("Authorization", tc.authHeader)
+	for _, kasus := range daftarKasus {
+		t.Run(kasus.nama, func(t *testing.T) {
+			req := httptest.NewRequest(http.MethodGet, "/api/v1/terproteksi", nil)
+			if kasus.headerAuth != "" {
+				req.Header.Set("Authorization", kasus.headerAuth)
 			}
 			rec := httptest.NewRecorder()
 
-			protectedHandler.ServeHTTP(rec, req)
+			handlerTerproteksi.ServeHTTP(rec, req)
 
-			if rec.Code != tc.expectedStatus {
-				t.Fatalf("expected status %d, got %d (body: %s)", tc.expectedStatus, rec.Code, rec.Body.String())
+			if rec.Code != kasus.kodeStatusHarapan {
+				t.Fatalf("mengharapkan status %d, dapat %d (body: %s)", kasus.kodeStatusHarapan, rec.Code, rec.Body.String())
 			}
 
-			if tc.expectedStatus == http.StatusOK {
+			if kasus.kodeStatusHarapan == http.StatusOK {
 				var payload struct {
-					Success bool             `json:"success"`
-					Data    map[string]int64 `json:"data"`
+					Sukses bool             `json:"success"`
+					Data   map[string]int64 `json:"data"`
 				}
 				if err := json.Unmarshal(rec.Body.Bytes(), &payload); err != nil {
-					t.Fatalf("unmarshal response: %v", err)
+					t.Fatalf("gagal membaca respons JSON: %v", err)
 				}
-				if !payload.Success || payload.Data["user_id"] != tc.expectedUserID {
-					t.Fatalf("unexpected payload: %+v", payload)
+				if !payload.Sukses || payload.Data["user_id"] != kasus.idPenggunaHarapan {
+					t.Fatalf("payload tidak sesuai: %+v", payload)
 				}
 			} else {
-				var payload response.ErrorPayload
+				var payload response.PayloadGagal
 				if err := json.Unmarshal(rec.Body.Bytes(), &payload); err != nil {
-					t.Fatalf("unmarshal error response: %v", err)
+					t.Fatalf("gagal membaca respons error: %v", err)
 				}
-				if payload.Success {
-					t.Fatal("expected success=false on 401 response")
+				if payload.Sukses {
+					t.Fatal("mengharapkan success=false pada respons 401")
 				}
 			}
 		})

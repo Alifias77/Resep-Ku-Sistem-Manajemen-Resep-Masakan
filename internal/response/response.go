@@ -6,50 +6,50 @@ import (
 	"net/http"
 )
 
-// SuccessPayload represents the uniform JSON structure for successful responses.
-type SuccessPayload struct {
-	Success bool   `json:"success"`
-	Message string `json:"message"`
-	Data    any    `json:"data"`
+// PayloadSukses merepresentasikan format JSON seragam untuk respons sukses.
+type PayloadSukses struct {
+	Sukses bool   `json:"success"`
+	Pesan  string `json:"message"`
+	Data   any    `json:"data"`
 }
 
-// ErrorPayload represents the uniform JSON structure for error responses.
-type ErrorPayload struct {
-	Success bool     `json:"success"`
-	Message string   `json:"message"`
-	Errors  []string `json:"errors,omitempty"`
+// PayloadGagal merepresentasikan format JSON seragam untuk respons error.
+type PayloadGagal struct {
+	Sukses      bool     `json:"success"`
+	Pesan       string   `json:"message"`
+	DaftarError []string `json:"errors,omitempty"`
 }
 
-// Success writes a uniform JSON success response.
-func Success(w http.ResponseWriter, statusCode int, message string, data any) {
-	writeJSON(w, statusCode, SuccessPayload{
-		Success: true,
-		Message: message,
-		Data:    data,
+// Sukses menulis respons JSON sukses dengan kode status yang ditentukan.
+func Sukses(w http.ResponseWriter, kodeStatus int, pesan string, data any) {
+	tulisJSON(w, kodeStatus, PayloadSukses{
+		Sukses: true,
+		Pesan:  pesan,
+		Data:   data,
 	})
 }
 
-// Error writes a uniform JSON error response with optional detail messages.
-func Error(w http.ResponseWriter, statusCode int, message string, errors ...string) {
-	writeJSON(w, statusCode, ErrorPayload{
-		Success: false,
-		Message: message,
-		Errors:  errors,
+// Gagal menulis respons JSON error beserta daftar detail error opsional.
+func Gagal(w http.ResponseWriter, kodeStatus int, pesan string, detailError ...string) {
+	tulisJSON(w, kodeStatus, PayloadGagal{
+		Sukses:      false,
+		Pesan:       pesan,
+		DaftarError: detailError,
 	})
 }
 
-// InternalError logs the underlying error server-side and returns a generic 500 response.
-func InternalError(w http.ResponseWriter, err error) {
+// ErrorInternal mencatat error di log server dan mengirim respons 500 generik tanpa membocorkan detail internal.
+func ErrorInternal(w http.ResponseWriter, err error) {
 	if err != nil {
-		log.Printf("internal error: %v", err)
+		log.Printf("error internal: %v", err)
 	}
-	Error(w, http.StatusInternalServerError, "internal server error")
+	Gagal(w, http.StatusInternalServerError, "terjadi kesalahan internal pada server")
 }
 
-func writeJSON(w http.ResponseWriter, statusCode int, payload any) {
+func tulisJSON(w http.ResponseWriter, kodeStatus int, payload any) {
 	w.Header().Set("Content-Type", "application/json; charset=utf-8")
-	w.WriteHeader(statusCode)
+	w.WriteHeader(kodeStatus)
 	if err := json.NewEncoder(w).Encode(payload); err != nil {
-		log.Printf("failed to write json response: %v", err)
+		log.Printf("gagal menulis respons json: %v", err)
 	}
 }

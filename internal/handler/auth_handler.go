@@ -8,44 +8,44 @@ import (
 	"resepku/internal/service"
 )
 
-// AuthHandler handles HTTP requests for user registration and login.
-type AuthHandler struct {
-	authService service.AuthService
+// HandlerAutentikasi menangani permintaan HTTP untuk registrasi dan login pengguna.
+type HandlerAutentikasi struct {
+	layananAuth service.LayananAutentikasi
 }
 
-// NewAuthHandler constructs an AuthHandler with the provided AuthService.
-func NewAuthHandler(authService service.AuthService) *AuthHandler {
-	return &AuthHandler{authService: authService}
+// BaruHandlerAutentikasi membuat HandlerAutentikasi dengan LayananAutentikasi yang diberikan.
+func BaruHandlerAutentikasi(layananAuth service.LayananAutentikasi) *HandlerAutentikasi {
+	return &HandlerAutentikasi{layananAuth: layananAuth}
 }
 
-// Register handles POST /api/v1/auth/register.
-func (h *AuthHandler) Register(w http.ResponseWriter, r *http.Request) {
-	var req model.RegisterRequest
-	if !decodeJSON(w, r, &req) {
+// Daftar menangani POST /api/v1/auth/register.
+func (h *HandlerAutentikasi) Daftar(w http.ResponseWriter, r *http.Request) {
+	var req model.PermintaanDaftar
+	if !bacaJSON(w, r, &req) {
 		return
 	}
 
-	user, err := h.authService.Register(r.Context(), req)
+	pengguna, err := h.layananAuth.Daftar(r.Context(), req)
 	if err != nil {
-		handleServiceError(w, err)
+		tanganiErrorLayanan(w, err)
 		return
 	}
 
-	response.Success(w, http.StatusCreated, "user registered successfully", user)
+	response.Sukses(w, http.StatusCreated, "registrasi berhasil", pengguna)
 }
 
-// Login handles POST /api/v1/auth/login.
-func (h *AuthHandler) Login(w http.ResponseWriter, r *http.Request) {
-	var req model.LoginRequest
-	if !decodeJSON(w, r, &req) {
+// Masuk menangani POST /api/v1/auth/login.
+func (h *HandlerAutentikasi) Masuk(w http.ResponseWriter, r *http.Request) {
+	var req model.PermintaanMasuk
+	if !bacaJSON(w, r, &req) {
 		return
 	}
 
-	res, err := h.authService.Login(r.Context(), req)
+	hasil, err := h.layananAuth.Masuk(r.Context(), req)
 	if err != nil {
-		handleServiceError(w, err)
+		tanganiErrorLayanan(w, err)
 		return
 	}
 
-	response.Success(w, http.StatusOK, "login successful", res)
+	response.Sukses(w, http.StatusOK, "login berhasil", hasil)
 }

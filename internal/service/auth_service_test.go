@@ -14,265 +14,265 @@ import (
 	"resepku/internal/repository"
 )
 
-type mockUserRepo struct {
-	usersByEmail map[string]*model.User
-	nextID       int64
-	createErr    error
-	findErr      error
+type mockRepoPengguna struct {
+	dataByEmail map[string]*model.Pengguna
+	idBerikut   int64
+	errBuat     error
+	errCari     error
 }
 
-func newMockUserRepo() *mockUserRepo {
-	return &mockUserRepo{
-		usersByEmail: make(map[string]*model.User),
-		nextID:       1,
+func baruMockRepoPengguna() *mockRepoPengguna {
+	return &mockRepoPengguna{
+		dataByEmail: make(map[string]*model.Pengguna),
+		idBerikut:   1,
 	}
 }
 
-func (m *mockUserRepo) Create(_ context.Context, user *model.User) error {
-	if m.createErr != nil {
-		return m.createErr
+func (m *mockRepoPengguna) Buat(_ context.Context, pengguna *model.Pengguna) error {
+	if m.errBuat != nil {
+		return m.errBuat
 	}
-	if _, exists := m.usersByEmail[user.Email]; exists {
-		return repository.ErrDuplicate
+	if _, ada := m.dataByEmail[pengguna.Email]; ada {
+		return repository.ErrDuplikat
 	}
-	user.ID = m.nextID
-	m.nextID++
-	user.CreatedAt = time.Now().UTC()
-	copied := *user
-	m.usersByEmail[user.Email] = &copied
+	pengguna.ID = m.idBerikut
+	m.idBerikut++
+	pengguna.DibuatPada = time.Now().UTC()
+	salinan := *pengguna
+	m.dataByEmail[pengguna.Email] = &salinan
 	return nil
 }
 
-func (m *mockUserRepo) FindByEmail(_ context.Context, email string) (*model.User, error) {
-	if m.findErr != nil {
-		return nil, m.findErr
+func (m *mockRepoPengguna) CariBerdasarkanEmail(_ context.Context, email string) (*model.Pengguna, error) {
+	if m.errCari != nil {
+		return nil, m.errCari
 	}
-	u, ok := m.usersByEmail[email]
-	if !ok {
-		return nil, repository.ErrNotFound
+	p, ada := m.dataByEmail[email]
+	if !ada {
+		return nil, repository.ErrTidakDitemukan
 	}
-	copied := *u
-	return &copied, nil
+	salinan := *p
+	return &salinan, nil
 }
 
-func TestAuthService_Register_Success(t *testing.T) {
-	repo := newMockUserRepo()
-	svc := NewAuthService(repo, "test-secret", 24)
+func TestLayananAutentikasi_Daftar_Sukses(t *testing.T) {
+	repo := baruMockRepoPengguna()
+	layanan := BaruLayananAutentikasi(repo, "rahasia-uji", 24)
 
-	res, err := svc.Register(context.Background(), model.RegisterRequest{
-		Name:     "  Budi Santoso  ",
+	res, err := layanan.Daftar(context.Background(), model.PermintaanDaftar{
+		Nama:     "  Budi Santoso  ",
 		Email:    "  Budi@Mail.COM ",
 		Password: "rahasia123",
 	})
 	if err != nil {
-		t.Fatalf("expected no error, got %v", err)
+		t.Fatalf("tidak mengharapkan error, dapat %v", err)
 	}
 	if res.ID != 1 {
-		t.Fatalf("expected ID 1, got %d", res.ID)
+		t.Fatalf("mengharapkan ID 1, dapat %d", res.ID)
 	}
-	if res.Name != "Budi Santoso" {
-		t.Fatalf("expected trimmed name, got %q", res.Name)
+	if res.Nama != "Budi Santoso" {
+		t.Fatalf("mengharapkan nama rapi, dapat %q", res.Nama)
 	}
 	if res.Email != "budi@mail.com" {
-		t.Fatalf("expected normalized email, got %q", res.Email)
+		t.Fatalf("mengharapkan email ternormalisasi, dapat %q", res.Email)
 	}
 
-	stored, err := repo.FindByEmail(context.Background(), "budi@mail.com")
+	tersimpan, err := repo.CariBerdasarkanEmail(context.Background(), "budi@mail.com")
 	if err != nil {
-		t.Fatalf("expected user stored in repo, got %v", err)
+		t.Fatalf("mengharapkan pengguna tersimpan di repo, dapat %v", err)
 	}
-	if stored.Password == "rahasia123" {
-		t.Fatal("expected password to be hashed, not plaintext")
+	if tersimpan.Password == "rahasia123" {
+		t.Fatal("password harus di-hash, bukan plaintext")
 	}
-	if err := bcrypt.CompareHashAndPassword([]byte(stored.Password), []byte("rahasia123")); err != nil {
-		t.Fatalf("stored hash does not verify original password: %v", err)
+	if err := bcrypt.CompareHashAndPassword([]byte(tersimpan.Password), []byte("rahasia123")); err != nil {
+		t.Fatalf("hash tersimpan tidak cocok dengan password asli: %v", err)
 	}
 }
 
-func TestAuthService_Register_ValidationErrors(t *testing.T) {
-	cases := []struct {
-		name string
-		req  model.RegisterRequest
+func TestLayananAutentikasi_Daftar_ErrorValidasi(t *testing.T) {
+	daftarKasus := []struct {
+		nama string
+		req  model.PermintaanDaftar
 	}{
 		{
-			name: "all empty",
-			req:  model.RegisterRequest{},
+			nama: "semua kosong",
+			req:  model.PermintaanDaftar{},
 		},
 		{
-			name: "invalid email without dot",
-			req: model.RegisterRequest{
-				Name:     "Budi",
+			nama: "email tanpa titik",
+			req: model.PermintaanDaftar{
+				Nama:     "Budi",
 				Email:    "budi@invalid",
 				Password: "rahasia123",
 			},
 		},
 		{
-			name: "display name in email",
-			req: model.RegisterRequest{
-				Name:     "Budi",
+			nama: "email dengan nama tampilan",
+			req: model.PermintaanDaftar{
+				Nama:     "Budi",
 				Email:    "Budi <budi@mail.com>",
 				Password: "rahasia123",
 			},
 		},
 		{
-			name: "short password",
-			req: model.RegisterRequest{
-				Name:     "Budi",
+			nama: "password terlalu pendek",
+			req: model.PermintaanDaftar{
+				Nama:     "Budi",
 				Email:    "budi@mail.com",
 				Password: "12345",
 			},
 		},
 		{
-			name: "password exceeds 72 bytes",
-			req: model.RegisterRequest{
-				Name:     "Budi",
+			nama: "password melebihi 72 byte",
+			req: model.PermintaanDaftar{
+				Nama:     "Budi",
 				Email:    "budi@mail.com",
 				Password: strings.Repeat("a", 73),
 			},
 		},
 	}
 
-	for _, tc := range cases {
-		t.Run(tc.name, func(t *testing.T) {
-			svc := NewAuthService(newMockUserRepo(), "test-secret", 24)
-			_, err := svc.Register(context.Background(), tc.req)
-			var appErr *AppError
-			if !errors.As(err, &appErr) {
-				t.Fatalf("expected *AppError, got %T (%v)", err, err)
+	for _, kasus := range daftarKasus {
+		t.Run(kasus.nama, func(t *testing.T) {
+			layanan := BaruLayananAutentikasi(baruMockRepoPengguna(), "rahasia-uji", 24)
+			_, err := layanan.Daftar(context.Background(), kasus.req)
+			var errAplikasi *ErrorAplikasi
+			if !errors.As(err, &errAplikasi) {
+				t.Fatalf("mengharapkan *ErrorAplikasi, dapat %T (%v)", err, err)
 			}
-			if appErr.StatusCode != http.StatusBadRequest {
-				t.Fatalf("expected 400, got %d", appErr.StatusCode)
+			if errAplikasi.KodeStatus != http.StatusBadRequest {
+				t.Fatalf("mengharapkan 400, dapat %d", errAplikasi.KodeStatus)
 			}
-			if len(appErr.Errors) == 0 {
-				t.Fatal("expected non-empty validation errors list")
+			if len(errAplikasi.DaftarError) == 0 {
+				t.Fatal("mengharapkan daftar error validasi tidak kosong")
 			}
 		})
 	}
 }
 
-func TestAuthService_Register_DuplicateEmail(t *testing.T) {
-	repo := newMockUserRepo()
-	svc := NewAuthService(repo, "test-secret", 24)
+func TestLayananAutentikasi_Daftar_EmailDuplikat(t *testing.T) {
+	repo := baruMockRepoPengguna()
+	layanan := BaruLayananAutentikasi(repo, "rahasia-uji", 24)
 
-	_, err := svc.Register(context.Background(), model.RegisterRequest{
-		Name:     "Budi",
+	_, err := layanan.Daftar(context.Background(), model.PermintaanDaftar{
+		Nama:     "Budi",
 		Email:    "budi@mail.com",
 		Password: "rahasia123",
 	})
 	if err != nil {
-		t.Fatalf("setup register failed: %v", err)
+		t.Fatalf("persiapan daftar gagal: %v", err)
 	}
 
-	_, err = svc.Register(context.Background(), model.RegisterRequest{
-		Name:     "Budi 2",
+	_, err = layanan.Daftar(context.Background(), model.PermintaanDaftar{
+		Nama:     "Budi 2",
 		Email:    "BUDI@mail.com",
 		Password: "rahasia123",
 	})
-	var appErr *AppError
-	if !errors.As(err, &appErr) {
-		t.Fatalf("expected *AppError, got %T (%v)", err, err)
+	var errAplikasi *ErrorAplikasi
+	if !errors.As(err, &errAplikasi) {
+		t.Fatalf("mengharapkan *ErrorAplikasi, dapat %T (%v)", err, err)
 	}
-	if appErr.StatusCode != http.StatusConflict {
-		t.Fatalf("expected 409 Conflict, got %d", appErr.StatusCode)
+	if errAplikasi.KodeStatus != http.StatusConflict {
+		t.Fatalf("mengharapkan 409 Conflict, dapat %d", errAplikasi.KodeStatus)
 	}
 }
 
-func TestAuthService_Login_SuccessAndJWTClaims(t *testing.T) {
-	repo := newMockUserRepo()
-	const secret = "super-secret-jwt-key"
-	svc := NewAuthService(repo, secret, 24)
+func TestLayananAutentikasi_Masuk_SuksesDanKlaimJWT(t *testing.T) {
+	repo := baruMockRepoPengguna()
+	const secret = "kunci-rahasia-jwt-uji"
+	layanan := BaruLayananAutentikasi(repo, secret, 24)
 
-	registered, err := svc.Register(context.Background(), model.RegisterRequest{
-		Name:     "Budi",
+	terdaftar, err := layanan.Daftar(context.Background(), model.PermintaanDaftar{
+		Nama:     "Budi",
 		Email:    "budi@mail.com",
 		Password: "rahasia123",
 	})
 	if err != nil {
-		t.Fatalf("register failed: %v", err)
+		t.Fatalf("daftar gagal: %v", err)
 	}
 
-	loginRes, err := svc.Login(context.Background(), model.LoginRequest{
+	hasilMasuk, err := layanan.Masuk(context.Background(), model.PermintaanMasuk{
 		Email:    "BUDI@mail.com",
 		Password: "rahasia123",
 	})
 	if err != nil {
-		t.Fatalf("login failed: %v", err)
+		t.Fatalf("masuk gagal: %v", err)
 	}
-	if loginRes.Token == "" {
-		t.Fatal("expected non-empty JWT token")
+	if hasilMasuk.Token == "" {
+		t.Fatal("mengharapkan token JWT tidak kosong")
 	}
-	if loginRes.User.ID != registered.ID || loginRes.User.Email != registered.Email {
-		t.Fatalf("unexpected user in login response: %+v", loginRes.User)
+	if hasilMasuk.Pengguna.ID != terdaftar.ID || hasilMasuk.Pengguna.Email != terdaftar.Email {
+		t.Fatalf("data pengguna tidak sesuai: %+v", hasilMasuk.Pengguna)
 	}
 
-	claims := &model.JWTClaims{}
-	token, err := jwt.ParseWithClaims(loginRes.Token, claims, func(token *jwt.Token) (any, error) {
+	klaim := &model.KlaimJWT{}
+	token, err := jwt.ParseWithClaims(hasilMasuk.Token, klaim, func(token *jwt.Token) (any, error) {
 		return []byte(secret), nil
 	})
 	if err != nil || !token.Valid {
-		t.Fatalf("expected valid JWT, got err=%v", err)
+		t.Fatalf("mengharapkan JWT valid, dapat err=%v", err)
 	}
-	if claims.UserID != registered.ID {
-		t.Fatalf("expected user_id %d, got %d", registered.ID, claims.UserID)
+	if klaim.IDPengguna != terdaftar.ID {
+		t.Fatalf("mengharapkan user_id %d, dapat %d", terdaftar.ID, klaim.IDPengguna)
 	}
-	if claims.ExpiresAt == nil || claims.IssuedAt == nil {
-		t.Fatal("expected IssuedAt and ExpiresAt claims")
+	if klaim.ExpiresAt == nil || klaim.IssuedAt == nil {
+		t.Fatal("mengharapkan klaim IssuedAt dan ExpiresAt tersedia")
 	}
-	ttl := claims.ExpiresAt.Time.Sub(claims.IssuedAt.Time)
-	if ttl != 24*time.Hour {
-		t.Fatalf("expected 24h TTL, got %v", ttl)
+	durasi := klaim.ExpiresAt.Time.Sub(klaim.IssuedAt.Time)
+	if durasi != 24*time.Hour {
+		t.Fatalf("mengharapkan masa berlaku 24 jam, dapat %v", durasi)
 	}
 }
 
-func TestAuthService_Login_InvalidCredentials(t *testing.T) {
-	repo := newMockUserRepo()
-	svc := NewAuthService(repo, "secret", 24)
+func TestLayananAutentikasi_Masuk_KredensialSalah(t *testing.T) {
+	repo := baruMockRepoPengguna()
+	layanan := BaruLayananAutentikasi(repo, "rahasia", 24)
 
-	_, err := svc.Register(context.Background(), model.RegisterRequest{
-		Name:     "Budi",
+	_, err := layanan.Daftar(context.Background(), model.PermintaanDaftar{
+		Nama:     "Budi",
 		Email:    "budi@mail.com",
 		Password: "rahasia123",
 	})
 	if err != nil {
-		t.Fatalf("register failed: %v", err)
+		t.Fatalf("daftar gagal: %v", err)
 	}
 
-	cases := []struct {
-		name string
-		req  model.LoginRequest
+	daftarKasus := []struct {
+		nama string
+		req  model.PermintaanMasuk
 	}{
 		{
-			name: "unknown email",
-			req: model.LoginRequest{
-				Email:    "other@mail.com",
+			nama: "email tidak terdaftar",
+			req: model.PermintaanMasuk{
+				Email:    "lain@mail.com",
 				Password: "rahasia123",
 			},
 		},
 		{
-			name: "wrong password",
-			req: model.LoginRequest{
+			nama: "password salah",
+			req: model.PermintaanMasuk{
 				Email:    "budi@mail.com",
-				Password: "wrong-password",
+				Password: "password-salah",
 			},
 		},
 		{
-			name: "overly long password",
-			req: model.LoginRequest{
+			nama: "password terlalu panjang",
+			req: model.PermintaanMasuk{
 				Email:    "budi@mail.com",
 				Password: strings.Repeat("x", 80),
 			},
 		},
 	}
 
-	for _, tc := range cases {
-		t.Run(tc.name, func(t *testing.T) {
-			_, err := svc.Login(context.Background(), tc.req)
-			var appErr *AppError
-			if !errors.As(err, &appErr) {
-				t.Fatalf("expected *AppError, got %T (%v)", err, err)
+	for _, kasus := range daftarKasus {
+		t.Run(kasus.nama, func(t *testing.T) {
+			_, err := layanan.Masuk(context.Background(), kasus.req)
+			var errAplikasi *ErrorAplikasi
+			if !errors.As(err, &errAplikasi) {
+				t.Fatalf("mengharapkan *ErrorAplikasi, dapat %T (%v)", err, err)
 			}
-			if appErr.StatusCode != http.StatusUnauthorized {
-				t.Fatalf("expected 401 Unauthorized, got %d", appErr.StatusCode)
+			if errAplikasi.KodeStatus != http.StatusUnauthorized {
+				t.Fatalf("mengharapkan 401 Unauthorized, dapat %d", errAplikasi.KodeStatus)
 			}
 		})
 	}

@@ -13,7 +13,7 @@ Setiap lapisan hanya boleh memanggil lapisan tepat di bawahnya.
 
 - [x] **Tahap 1:** Setup proyek, `go.mod`, config, koneksi DB MySQL, response helper, migrasi 5 tabel inti
 - [x] **Tahap 2:** Autentikasi (`register`, `login`) dan middleware JWT
-- [ ] **Tahap 3:** CRUD `categories`
+- [x] **Tahap 3:** CRUD `categories`
 - [ ] **Tahap 4:** CRUD `recipes` (kepemilikan, filter, pagination)
 - [ ] **Tahap 5:** CRUD `ingredients` dan `steps`
 - [ ] **Tahap 6:** Detail resep gabungan dan fitur bonus `favorites`
@@ -63,20 +63,20 @@ Dikerjakan terlebih dahulu karena seluruh endpoint selain register dan login waj
 
 ---
 
-## Tahap 3: CRUD Categories
+## Tahap 3: CRUD Categories ✅
 
 Dikerjakan sebelum `recipes` karena `recipes.category_id` berelasi dengan `categories.id`.
 
-- [ ] **Model** (`internal/model/category.go`):
+- [x] **Model** (`internal/model/category.go`):
   - Struct `Category` dan request create/update (`name`).
-- [ ] **Repository** (`internal/repository/category_repository.go`):
+- [x] **Repository** (`internal/repository/category_repository.go`):
   - Implementasikan `GetAll`, `GetByID`, `Create`, `Update`, dan `Delete` dengan query parameterized (`?`).
-- [ ] **Service** (`internal/service/category_service.go`):
+- [x] **Service** (`internal/service/category_service.go`):
   - Validasi nama kategori wajib diisi (`400`).
   - Cek keunikan nama kategori (`409 Conflict` jika duplikat).
   - Cek keberadaan data (`404 Not Found`).
   - Tangani error foreign key constraint saat menghapus kategori yang masih digunakan oleh resep (kembalikan `409 Conflict`, bukan `500` mentah).
-- [ ] **Handler & Router** (`internal/handler/category_handler.go`, `internal/router/router.go`):
+- [x] **Handler & Router** (`internal/handler/category_handler.go`, `internal/router/router.go`):
   - Daftarkan di grup rute terproteksi middleware JWT:
     - `GET /api/v1/categories`
     - `GET /api/v1/categories/{id}`
@@ -178,7 +178,7 @@ Bergantung pada entitas `recipes` dari Tahap 4.
 - [x] Server jalan dan terhubung ke database (`GET /api/v1/health` → `200 OK`).
 - [x] Minimal 5 tabel ter-migrasi dengan relasi benar (`users`, `categories`, `recipes`, `ingredients`, `steps`).
 - [x] Register dan login berfungsi, token JWT valid.
-- [ ] Endpoint terproteksi menolak request tanpa token (`401`).
+- [x] Endpoint terproteksi menolak request tanpa token (`401`).
 - [ ] CRUD berjalan untuk `categories`, `recipes`, `ingredients`, dan `steps`.
 - [ ] Hanya pemilik yang dapat mengubah/menghapus resepnya (`403` untuk bukan pemilik).
 - [ ] Format response dan kode status konsisten.
