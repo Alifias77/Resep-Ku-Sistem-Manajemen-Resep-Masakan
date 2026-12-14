@@ -37,6 +37,9 @@ func (s *layananKategori) AmbilSemua(ctx context.Context) ([]model.Kategori, err
 	if err != nil {
 		return nil, fmt.Errorf("gagal mengambil daftar kategori: %w", err)
 	}
+	if daftarKategori == nil {
+		daftarKategori = make([]model.Kategori, 0)
+	}
 	return daftarKategori, nil
 }
 

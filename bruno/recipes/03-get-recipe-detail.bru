@@ -1,0 +1,30 @@
+meta {
+  name: Get Recipe Detail
+  type: http
+  seq: 3
+}
+
+get {
+  url: {{baseUrl}}/recipes/{{recipeId}}
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{token}}
+}
+
+assert {
+  res.status: eq 200
+  res.body.success: eq true
+  res.body.data.id: isNumber
+  res.body.data.ingredients: isDefined
+  res.body.data.steps: isDefined
+}
+
+tests {
+  test("ingredients dan steps berupa array", function() {
+    expect(res.body.data.ingredients).to.be.an("array");
+    expect(res.body.data.steps).to.be.an("array");
+  });
+}

@@ -1,0 +1,30 @@
+meta {
+  name: List Favorites
+  type: http
+  seq: 2
+}
+
+get {
+  url: {{baseUrl}}/favorites
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{token}}
+}
+
+assert {
+  res.status: eq 200
+  res.body.success: eq true
+  res.body.data: isDefined
+}
+
+tests {
+  test("daftar favorit memuat resep yang ditambahkan", function() {
+    expect(res.body.data).to.be.an("array");
+    const targetId = Number(bru.getEnvVar("recipeId"));
+    const found = res.body.data.some((item) => item.id === targetId);
+    expect(found).to.equal(true);
+  });
+}

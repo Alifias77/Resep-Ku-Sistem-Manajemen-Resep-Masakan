@@ -1,0 +1,33 @@
+meta {
+  name: Update Recipe
+  type: http
+  seq: 4
+}
+
+put {
+  url: {{baseUrl}}/recipes/{{recipeId}}
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{token}}
+}
+
+body:json {
+  {
+    "category_id": {{categoryId}},
+    "title": "Nasi Goreng Kampung Spesial",
+    "description": "Nasi goreng dengan terasi dan telur mata sapi",
+    "servings": 3,
+    "cook_time": 20
+  }
+}
+
+assert {
+  res.status: eq 200
+  res.body.success: eq true
+  res.body.data.title: eq Nasi Goreng Kampung Spesial
+  res.body.data.servings: eq 3
+  res.body.data.cook_time: eq 20
+}

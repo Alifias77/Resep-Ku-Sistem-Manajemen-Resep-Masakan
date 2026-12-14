@@ -1,0 +1,38 @@
+meta {
+  name: Update Category
+  type: http
+  seq: 4
+}
+
+put {
+  url: {{baseUrl}}/categories/{{categoryId}}
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{token}}
+}
+
+body:json {
+  {
+    "name": "{{categoryName}}"
+  }
+}
+
+script:pre-request {
+  const suffix = Date.now();
+  bru.setEnvVar("categoryName", `Sarapan Spesial ${suffix}`);
+}
+
+script:post-response {
+  if (res.status === 200 && res.body && res.body.data && res.body.data.name) {
+    bru.setEnvVar("categoryName", res.body.data.name);
+  }
+}
+
+assert {
+  res.status: eq 200
+  res.body.success: eq true
+  res.body.data.name: eq {{categoryName}}
+}

@@ -1,0 +1,20 @@
+meta {
+  name: Remove Favorite
+  type: http
+  seq: 3
+}
+
+delete {
+  url: {{baseUrl}}/recipes/{{recipeId}}/favorite
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{token}}
+}
+
+assert {
+  res.status: eq 200
+  res.body.success: eq true
+}

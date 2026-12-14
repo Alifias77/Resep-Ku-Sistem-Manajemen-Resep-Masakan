@@ -1,0 +1,38 @@
+meta {
+  name: 400 - Create Recipe Invalid Data
+  type: http
+  seq: 2
+}
+
+post {
+  url: {{baseUrl}}/recipes
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{token}}
+}
+
+body:json {
+  {
+    "category_id": 0,
+    "title": "",
+    "description": "Data tidak valid untuk pengujian 400",
+    "servings": 0,
+    "cook_time": -5
+  }
+}
+
+assert {
+  res.status: eq 400
+  res.body.success: eq false
+  res.body.errors: isDefined
+}
+
+tests {
+  test("errors berupa array tidak kosong", function() {
+    expect(res.body.errors).to.be.an("array");
+    expect(res.body.errors.length).to.be.above(0);
+  });
+}

@@ -1,0 +1,27 @@
+meta {
+  name: 409 - Add Duplicate Step Number
+  type: http
+  seq: 6
+}
+
+post {
+  url: {{baseUrl}}/recipes/{{recipeId}}/steps
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{token}}
+}
+
+body:json {
+  {
+    "step_number": 1,
+    "instruction": "Nomor langkah duplikat harus ditolak."
+  }
+}
+
+assert {
+  res.status: eq 409
+  res.body.success: eq false
+}

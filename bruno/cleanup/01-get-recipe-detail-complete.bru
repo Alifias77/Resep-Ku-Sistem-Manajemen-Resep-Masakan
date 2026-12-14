@@ -1,0 +1,33 @@
+meta {
+  name: Get Recipe Detail (Complete with Ingredients & Steps)
+  type: http
+  seq: 1
+}
+
+get {
+  url: {{baseUrl}}/recipes/{{recipeId}}
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{token}}
+}
+
+assert {
+  res.status: eq 200
+  res.body.success: eq true
+  res.body.data.ingredients: isDefined
+  res.body.data.steps: isDefined
+}
+
+tests {
+  test("detail resep memuat ingredients dan steps terurut", function() {
+    const data = res.body.data;
+    expect(data.ingredients).to.be.an("array");
+    expect(data.steps).to.be.an("array");
+    expect(data.ingredients.length).to.be.at.least(1);
+    expect(data.steps.length).to.be.at.least(2);
+    expect(data.steps[0].step_number).to.be.below(data.steps[1].step_number);
+  });
+}

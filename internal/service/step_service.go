@@ -45,6 +45,9 @@ func (s *layananLangkah) AmbilBerdasarkanIDResep(ctx context.Context, idResep in
 	if err != nil {
 		return nil, fmt.Errorf("gagal mengambil daftar langkah: %w", err)
 	}
+	if daftarLangkah == nil {
+		daftarLangkah = make([]model.Langkah, 0)
+	}
 
 	return daftarLangkah, nil
 }

@@ -179,21 +179,7 @@ func (r *repositoriResepMySQL) Perbarui(ctx context.Context, resep *model.Resep)
 // Hapus menghapus resep berdasarkan ID atau mengembalikan ErrTidakDitemukan.
 func (r *repositoriResepMySQL) Hapus(ctx context.Context, id int64) error {
 	const queryHapus = `DELETE FROM recipes WHERE id = ?`
-
-	hasil, err := r.db.ExecContext(ctx, queryHapus, id)
-	if err != nil {
-		return fmt.Errorf("gagal menghapus resep: %w", err)
-	}
-
-	barisTerpengaruh, err := hasil.RowsAffected()
-	if err != nil {
-		return fmt.Errorf("gagal memeriksa jumlah baris resep yang dihapus: %w", err)
-	}
-	if barisTerpengaruh == 0 {
-		return ErrTidakDitemukan
-	}
-
-	return nil
+	return hapusBerdasarkanID(ctx, r.db, queryHapus, id, "resep")
 }
 
 type pemindaiBaris interface {

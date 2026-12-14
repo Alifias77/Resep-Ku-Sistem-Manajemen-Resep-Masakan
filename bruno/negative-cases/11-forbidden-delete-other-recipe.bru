@@ -1,0 +1,20 @@
+meta {
+  name: 403 - Delete Recipe Owned by Other User
+  type: http
+  seq: 11
+}
+
+delete {
+  url: {{baseUrl}}/recipes/{{recipeId}}
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{otherUserToken}}
+}
+
+assert {
+  res.status: eq 403
+  res.body.success: eq false
+}

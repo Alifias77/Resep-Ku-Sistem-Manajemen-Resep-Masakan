@@ -68,10 +68,10 @@ func TestMiddlewareAutentikasi(t *testing.T) {
 	})
 
 	daftarKasus := []struct {
-		nama               string
-		headerAuth         string
-		kodeStatusHarapan  int
-		idPenggunaHarapan  int64
+		nama              string
+		headerAuth        string
+		kodeStatusHarapan int
+		idPenggunaHarapan int64
 	}{
 		{
 			nama:              "tanpa header authorization",

@@ -1,0 +1,24 @@
+meta {
+  name: 409 - Register Duplicate Email
+  type: http
+  seq: 4
+}
+
+post {
+  url: {{baseUrl}}/auth/register
+  body: json
+  auth: none
+}
+
+body:json {
+  {
+    "name": "Budi Duplikat",
+    "email": "{{userEmail}}",
+    "password": "rahasia123"
+  }
+}
+
+assert {
+  res.status: eq 409
+  res.body.success: eq false
+}

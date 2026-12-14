@@ -1,0 +1,26 @@
+meta {
+  name: 409 - Create Duplicate Category
+  type: http
+  seq: 5
+}
+
+post {
+  url: {{baseUrl}}/categories
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{token}}
+}
+
+body:json {
+  {
+    "name": "{{categoryName}}"
+  }
+}
+
+assert {
+  res.status: eq 409
+  res.body.success: eq false
+}

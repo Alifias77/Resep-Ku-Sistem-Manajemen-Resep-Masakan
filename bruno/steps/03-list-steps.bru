@@ -1,0 +1,30 @@
+meta {
+  name: List Steps
+  type: http
+  seq: 3
+}
+
+get {
+  url: {{baseUrl}}/recipes/{{recipeId}}/steps
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{token}}
+}
+
+assert {
+  res.status: eq 200
+  res.body.success: eq true
+  res.body.data: isDefined
+}
+
+tests {
+  test("steps terurut berdasarkan step_number menaik", function() {
+    const steps = res.body.data;
+    expect(steps).to.be.an("array");
+    expect(steps.length).to.be.at.least(2);
+    expect(steps[0].step_number).to.be.below(steps[1].step_number);
+  });
+}

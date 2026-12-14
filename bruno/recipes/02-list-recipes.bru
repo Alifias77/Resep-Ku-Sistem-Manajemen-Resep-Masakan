@@ -1,0 +1,35 @@
+meta {
+  name: List Recipes
+  type: http
+  seq: 2
+}
+
+get {
+  url: {{baseUrl}}/recipes?category_id={{categoryId}}&page=1&limit=10
+  body: none
+  auth: bearer
+}
+
+params:query {
+  category_id: {{categoryId}}
+  page: 1
+  limit: 10
+}
+
+auth:bearer {
+  token: {{token}}
+}
+
+assert {
+  res.status: eq 200
+  res.body.success: eq true
+  res.body.data.recipes: isDefined
+  res.body.data.pagination.page: eq 1
+  res.body.data.pagination.limit: eq 10
+}
+
+tests {
+  test("daftar resep berupa array", function() {
+    expect(res.body.data.recipes).to.be.an("array");
+  });
+}

@@ -1,0 +1,30 @@
+meta {
+  name: 403 - Update Recipe Owned by Other User
+  type: http
+  seq: 10
+}
+
+put {
+  url: {{baseUrl}}/recipes/{{recipeId}}
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{otherUserToken}}
+}
+
+body:json {
+  {
+    "category_id": {{categoryId}},
+    "title": "Percobaan Ubah Resep Orang Lain",
+    "description": "Harus ditolak dengan status 403",
+    "servings": 2,
+    "cook_time": 10
+  }
+}
+
+assert {
+  res.status: eq 403
+  res.body.success: eq false
+}

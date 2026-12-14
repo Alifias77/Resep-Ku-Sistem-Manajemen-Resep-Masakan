@@ -1,0 +1,28 @@
+meta {
+  name: Update Step
+  type: http
+  seq: 4
+}
+
+put {
+  url: {{baseUrl}}/steps/{{stepId}}
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{token}}
+}
+
+body:json {
+  {
+    "step_number": 1,
+    "instruction": "Panaskan 2 sdm minyak, tumis bawang merah, bawang putih, dan cabai hingga harum."
+  }
+}
+
+assert {
+  res.status: eq 200
+  res.body.success: eq true
+  res.body.data.step_number: eq 1
+}

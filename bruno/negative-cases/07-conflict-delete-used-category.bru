@@ -1,0 +1,20 @@
+meta {
+  name: 409 - Delete Category Still Used by Recipe
+  type: http
+  seq: 7
+}
+
+delete {
+  url: {{baseUrl}}/categories/{{categoryId}}
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{token}}
+}
+
+assert {
+  res.status: eq 409
+  res.body.success: eq false
+}

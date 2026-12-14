@@ -60,6 +60,9 @@ func (s *layananResep) AmbilSemua(ctx context.Context, filter model.FilterResep)
 	if err != nil {
 		return nil, fmt.Errorf("gagal mengambil daftar resep: %w", err)
 	}
+	if daftarResep == nil {
+		daftarResep = make([]model.Resep, 0)
+	}
 
 	totalHalaman := 0
 	if total > 0 {
