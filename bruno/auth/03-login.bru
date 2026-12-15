@@ -1,7 +1,7 @@
 meta {
-  name: Setup 403 - Login Other User
+  name: Login
   type: http
-  seq: 9
+  seq: 3
 }
 
 post {
@@ -12,14 +12,14 @@ post {
 
 body:json {
   {
-    "email": "{{otherUserEmail}}",
+    "email": "{{userEmail}}",
     "password": "rahasia123"
   }
 }
 
 script:post-response {
   if (res.status === 200 && res.body && res.body.data && res.body.data.token) {
-    bru.setEnvVar("otherUserToken", res.body.data.token);
+    bru.setEnvVar("token", res.body.data.token);
   }
 }
 
@@ -27,4 +27,6 @@ assert {
   res.status: eq 200
   res.body.success: eq true
   res.body.data.token: isString
+  res.body.data.user.email: eq {{userEmail}}
+  res.body.data.user.password: isUndefined
 }

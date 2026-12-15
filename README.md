@@ -206,24 +206,19 @@ npx @usebruno/cli run --env local
 ### Alur Pengujian di Koleksi Bruno
 
 1. **Health Check** (`00-health.bru`): memastikan server dan MySQL aktif (`200`).
-2. **`auth/`**: Register pengguna unik (`201`, tanpa field `password`) → Login (`200`) yang otomatis menyimpan JWT ke variabel environment `token` melalui script post-response:
+2. **`auth/`**: Register pengguna unik (`201`, tanpa field `password`) → uji duplikat email (`409`) → Login (`200`) yang otomatis menyimpan JWT ke variabel environment `token` melalui script post-response:
    ```js
    bru.setEnvVar("token", res.body.data.token);
    ```
-3. **`categories/`**: Create → List → Get Detail → Update kategori (`201`/`200`).
-4. **`recipes/`**: Create → List (dengan filter `?category_id=` & paginasi `?page=&limit=`) → Get Detail → Update resep (`201`/`200`).
+   → uji akses endpoint terproteksi tanpa token (`401`).
+3. **`categories/`**: Create (`201`) → uji duplikat nama kategori (`409`) → List → Get Detail → Update kategori (`200`).
+4. **`recipes/`**: Create (`201`) → uji payload resep tidak valid (`400`) → List (dengan filter `?category_id=` & paginasi `?page=&limit=`) → Get Detail (`200`) → uji ID resep tidak ditemukan (`404`) → Update resep (`200`) → Setup pengguna kedua (Register & Login) lalu uji update & hapus resep milik pengguna pertama (`403`).
 5. **`ingredients/`**: Add → List → Update bahan resep (`201`/`200`).
-6. **`steps/`**: Add Step 1 & Step 2 → List Steps (memverifikasi urutan `step_number`) → Update Step (`201`/`200`).
+6. **`steps/`**: Add Step 1 (`201`) → uji duplikat `step_number` (`409`) → Add Step 2 (`201`) → List Steps (memverifikasi urutan `step_number`) → Update Step (`200`).
 7. **`favorites/`**: Add Favorite → List Favorites → Remove Favorite (`201`/`200`).
-8. **`negative-cases/`**:
-   - Akses endpoint terproteksi tanpa token (`401`)
-   - Payload resep tidak valid (`400`)
-   - ID resep tidak ditemukan (`404`)
-   - Duplikat email (`409`), duplikat nama kategori (`409`), duplikat `step_number` (`409`), dan hapus kategori yang masih dipakai resep (`409`)
-   - Register & login pengguna kedua, lalu mencoba mengubah & menghapus resep milik pengguna pertama (`403`)
-9. **`cleanup/`**:
+8. **`cleanup/`**:
    - Verifikasi detail resep gabungan (`GET /recipes/{id}`) memuat `ingredients` dan `steps` terurut (`200`)
-   - Hapus bahan → hapus langkah → hapus resep → hapus kategori (`200`), sehingga koleksi aman dijalankan berulang kali.
+   - Hapus bahan (`200`) → hapus langkah (`200`) → uji hapus kategori yang masih dipakai resep (`409`) → hapus resep (`200`) → hapus kategori (`200`), sehingga koleksi aman dijalankan berulang kali.
 
 ## 6. Pengujian Unit & Pemeriksaan Kode
 

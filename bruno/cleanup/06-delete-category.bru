@@ -1,7 +1,7 @@
 meta {
-  name: 409 - Delete Category Still Used by Recipe
+  name: Delete Category
   type: http
-  seq: 7
+  seq: 6
 }
 
 delete {
@@ -15,6 +15,6 @@ auth:bearer {
 }
 
 assert {
-  res.status: eq 409
-  res.body.success: eq false
+  res.status: eq 200
+  res.body.success: eq true
 }

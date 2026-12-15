@@ -1,11 +1,11 @@
 meta {
-  name: 409 - Create Duplicate Category
+  name: 409 - Add Duplicate Step Number
   type: http
-  seq: 5
+  seq: 2
 }
 
 post {
-  url: {{baseUrl}}/categories
+  url: {{baseUrl}}/recipes/{{recipeId}}/steps
   body: json
   auth: bearer
 }
@@ -16,7 +16,8 @@ auth:bearer {
 
 body:json {
   {
-    "name": "{{categoryName}}"
+    "step_number": 1,
+    "instruction": "Nomor langkah duplikat harus ditolak."
   }
 }
 
